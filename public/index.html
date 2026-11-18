@@ -17,7 +17,7 @@
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
   --sep:rgba(60,60,67,.18); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
-  --tint:#E06A4E; --tint-soft:rgba(224,106,78,.14); --red:#FF3B30; --green:#34C759;
+  --tint:#A2D301; --tint-soft:rgba(162,211,1,.18); --on-tint:#1E2600; --habit:#9F5E19; --red:#FF3B30; --green:#34C759;
   --bar:rgba(249,249,249,.86);
   --p-men:#FF6B6B; --p-fol:#34C759; --p-ovu:#F5B700; --p-lut:#AF7AE0;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
@@ -26,7 +26,7 @@
   :root{
     --bg:#000; --card:#1C1C1E; --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
     --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
-    --tint:#FF8A6E; --tint-soft:rgba(255,138,110,.18); --red:#FF453A; --green:#30D158;
+    --tint:#A2D301; --tint-soft:rgba(162,211,1,.2); --on-tint:#1E2600; --habit:#B8732A; --red:#FF453A; --green:#30D158;
     --bar:rgba(22,22,24,.86);
   }
 }
@@ -45,13 +45,15 @@ input,textarea{font:inherit;color:inherit}
 .phase{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 /* week strip */
-.week{display:grid;grid-template-columns:repeat(7,1fr);padding:4px 10px 12px;touch-action:pan-y}
+.week-vp{overflow:hidden;touch-action:pan-y}
+.week-track{display:flex;width:300%;transform:translateX(-33.3333%);will-change:transform}
+.week{display:grid;grid-template-columns:repeat(7,1fr);padding:4px 10px 12px;width:33.3333%;flex:none;box-sizing:border-box}
 .wd{display:flex;flex-direction:column;align-items:center;gap:4px}
 .wd .dow{font-size:11px;font-weight:600;color:var(--label2)}
 .wd .num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:500;transition:background .15s}
 .wd.today .num{color:var(--tint);font-weight:700}
 .wd.sel .num{background:var(--label);color:var(--bg);font-weight:700}
-.wd.today.sel .num{background:var(--tint);color:#fff}
+.wd.today.sel .num{background:var(--tint);color:var(--on-tint)}
 .wd .pd{width:5px;height:5px;border-radius:50%;opacity:.85}
 /* sections */
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:18px 32px 7px;font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.2px}
@@ -70,7 +72,7 @@ input,textarea{font:inherit;color:inherit}
 .check svg{opacity:0;transition:opacity .15s}
 .check.on svg{opacity:1}
 .add{color:var(--tint);text-align:left}
-.add .plus{width:24px;height:24px;border-radius:50%;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500;flex:none}
+.add .plus{width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500;flex:none}
 .row input.inl{flex:1;border:0;outline:0;background:transparent;padding:12px 0;font-size:17px}
 .limit{color:var(--label3);font-size:15px;padding:12px 0}
 .carry .bullet{width:24px;display:flex;justify-content:center;color:var(--tint);font-size:18px;flex:none}
@@ -93,7 +95,7 @@ input,textarea{font:inherit;color:inherit}
 .feel-track{flex:1;height:6px;border-radius:3px;background:var(--fill2);position:relative;margin:0 16px 0 14px}
 .feel-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--tint)}
 .feel-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;transition:transform .18s cubic-bezier(.2,.9,.3,1.3),opacity .15s;will-change:left}
-.feel-thumb.txt{font-size:13px;font-weight:600;width:28px;height:28px;border-radius:50%;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center}
+.feel-thumb.txt{font-size:13px;font-weight:600;width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:flex;align-items:center;justify-content:center}
 .active .feel-thumb{transform:translate(-50%,-50%) scale(1.3)}
 .removing .feel-thumb{opacity:.35}
 .feel-row.ro .feel-thumb{font-size:22px}
@@ -103,7 +105,7 @@ input,textarea{font:inherit;color:inherit}
 .slcard-name{font-size:13px;color:var(--label2);margin-bottom:18px;text-align:center}
 .slcard .feel-track{margin:0 10px}
 .chip.addtag{background:transparent;border:1px dashed var(--label3);color:var(--label2);padding:0;width:44px;height:34px;display:inline-flex;align-items:center;justify-content:center}
-.chip.on{background:var(--tint);color:#fff;font-weight:600}
+.chip.on{background:var(--tint);color:var(--on-tint);font-weight:600}
 .times{display:flex;gap:10px;align-items:center;padding:10px 16px}
 .times label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--label2)}
 .times input{border:0;border-radius:8px;background:var(--fill);padding:8px 10px;font-size:17px;color:var(--label);width:100%;-webkit-appearance:none;min-height:38px}
@@ -121,7 +123,7 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:7px 0 calc(var(--safe-b) + 4px);
   background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);z-index:10}
-.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--label2);width:90px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:#8E8E93;width:90px}
 .tab.on{color:var(--tint)}
 .tab svg{width:26px;height:26px}
 /* sheet */
@@ -141,9 +143,9 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .dchip{flex:none;display:flex;flex-direction:column;align-items:center;padding:8px 11px;border-radius:12px;background:var(--card);min-width:54px}
 .dchip span{font-size:11px;color:var(--label2)}
 .dchip b{font-size:17px}
-.dchip.on{background:var(--tint);color:#fff}
-.dchip.on span{color:rgba(255,255,255,.85)}
-.bigbtn{display:block;width:calc(100% - 32px);margin:14px 16px 0;padding:14px;border-radius:12px;background:var(--tint);color:#fff;font-weight:600;font-size:17px}
+.dchip.on{background:var(--tint);color:var(--on-tint)}
+.dchip.on span{color:var(--on-tint);opacity:.75}
+.bigbtn{display:block;width:calc(100% - 32px);margin:14px 16px 0;padding:14px;border-radius:12px;background:var(--tint);color:var(--on-tint);font-weight:600;font-size:17px}
 .bigbtn.ghost{background:var(--card);color:var(--tint)}
 .bigbtn.danger{background:var(--card);color:var(--red)}
 .sheet .field{margin:8px 16px 0;background:var(--card);border-radius:12px}
@@ -177,6 +179,7 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .carry .btn-s{position:relative;z-index:1}
 .drop-zone .empty{text-align:center}
 .dragging [data-carrygroup].drop-on{outline:2px dashed var(--tint);outline-offset:-2px}
+#dayBody{will-change:transform}
 .diary-read{padding:14px 16px;font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 /* lock screen */
 .lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
@@ -434,22 +437,24 @@ function renderLock(){
   f.addEventListener("submit",e=>{e.preventDefault();const v=document.getElementById("passin").value.trim();if(!v)return;
     S.passcode=v; ls.set("passcode",v); S.lockErr=""; S.dbState="loading"; document.getElementById("passin").blur(); render(); pull();});
 }
+// 前一週＋這週＋下一週並排在一條軌道上，手指拖就跟著動，放開吸附到最近的一週
 function weekStrip(){
-  const sel=parse(S.sel); const start=new Date(sel); start.setDate(sel.getDate()-((sel.getDay()+6)%7)); // Monday
-  const t=todayStr(); let h=`<div class="week" id="week">`;
-  for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);const p=phaseOf(s);
-    h+=`<button class="wd ${s===S.sel?"sel":""} ${s===t?"today":""}" data-act="pick" data-d="${s}">
-      <span class="dow">${DOW[d.getDay()]}</span><span class="num">${d.getDate()}</span><span class="pd" style="background:${p?p.c:"transparent"}"></span></button>`;}
-  return h+"</div>";
+  const mon=addDays(S.sel,-((parse(S.sel).getDay()+6)%7)), t=todayStr();
+  const one=m=>{let h=`<div class="week">`;
+    for(let i=0;i<7;i++){const s=addDays(m,i), d=parse(s), p=phaseOf(s);
+      h+=`<button class="wd ${s===S.sel?"sel":""} ${s===t?"today":""}" data-act="pick" data-d="${s}">
+        <span class="dow">${DOW[d.getDay()]}</span><span class="num">${d.getDate()}</span><span class="pd" style="background:${p?p.c:"transparent"}"></span></button>`;}
+    return h+"</div>";};
+  return `<div class="week-vp" id="week"><div class="week-track">${one(addDays(mon,-7))}${one(mon)}${one(addDays(mon,7))}</div></div>`;
 }
 // 加號用線條畫，字型裡的「+」不會在圓圈正中間
 const plusSvg=(n,c,w)=>`<svg width="${n}" height="${n}" viewBox="0 0 12 12" style="display:block"><path d="M6 1v10M1 6h10" stroke="${c}" stroke-width="${w*12/n}" stroke-linecap="round"/></svg>`;
 const greenCheck=`<svg width="18" height="14" viewBox="0 0 13 10" aria-label="有做到"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const checkSvg=`<svg width="13" height="10" viewBox="0 0 13 10"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const checkSvg=`<svg width="13" height="10" viewBox="0 0 13 10"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="var(--on-tint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function renderPlan(){
   const day=getDay(S.sel); const t=todayStr();
   const title=S.sel===t?"今天":(S.sel===addDays(t,1)?"明天":(S.sel===addDays(t,-1)?"昨天":"計畫"));
-  let h=header(title);
+  let h=header(title)+`<div id="dayBody">`;
   // carried
   const cs=carried(S.sel);
   if(cs.length){
@@ -469,7 +474,7 @@ function renderPlan(){
     if(S.adding===k){
       h+=`<div class="row"><span class="check"></span><input class="inl" id="addinput" data-per="${k}" placeholder="新增事項" enterkeyhint="done" autocomplete="off"></div>`;
     } else if(active.length<maxPer()){
-      h+=`<button class="row add" style="width:100%" data-act="add" data-per="${k}"><span class="plus">${plusSvg(12,"#fff",2.2)}</span><span class="txt" style="color:var(--tint)">新增事項</span></button>`;
+      h+=`<button class="row add" style="width:100%" data-act="add" data-per="${k}"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增事項</span></button>`;
     } else {
       h+=`<div class="row"><span class="check" style="opacity:0"></span><span class="limit">已排滿 ${maxPer()} 件，剛剛好</span></div>`;
     }
@@ -480,7 +485,7 @@ function renderPlan(){
     h+=`<div class="row plain"><span class="txt">${esc(label)}${sub?`<div class="meta">${esc(sub)}</div>`:""}</span><button class="sw ${on?"on":""}" data-act="habit" data-k="${k}" aria-label="${esc(label)}"></button></div>`;});
   if(!habits().length) h+=`<div class="empty">還沒有習慣，可以在總覽 → 設定新增</div>`;
   h+=`</div>${phaseOf(S.sel)?`<div class="sec-f">${phaseOf(S.sel).name}：${phaseOf(S.sel).tip}</div>`:""}`;
-  return h;
+  return h+`</div>`; // #dayBody
 }
 // ---------- 心情／身體（多選，每個有程度 0~1） ----------
 const FEEL={mood:{label:"心情",opts:MOODS,tagKey:"moodTags"},body:{label:"身體",opts:BODIES,tagKey:"bodyTags"}};
@@ -536,9 +541,13 @@ function moodMark(m){ if(!m) return "";
   if(typeof m!=="string"){ const arr=entries({m},"m").sort((a,b)=>b.v-a.v); if(!arr.length) return ""; m=arr[0].t; }
   const first=m.split(" ")[0];
   return /\p{Extended_Pictographic}/u.test(first)?`<span style="font-size:18px">${esc(first)}</span>`:`<span style="font-size:11px;color:var(--label2)">${esc(m.slice(0,2))}</span>`; }
-// 還沒到的日子、或一件都還沒完成：只畫灰色底圈（不要有橘色小點）
-function ring(pct,future){const r=11,c=2*Math.PI*r;return `<svg class="ring" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="3"/>
-  ${future||pct<=0?"":`<circle cx="14" cy="14" r="${r}" fill="none" stroke="var(--tint)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c*pct} ${c}" transform="rotate(-90 14 14)"/>`}</svg>`}
+// 外圈＝事項完成率（主色），內圈＝習慣達成率（--habit）。
+// 還沒到的日子、沒排程、或還沒完成任何一項：只畫灰色底圈（不要有彩色小點）
+function ring(task,habit,future){
+  const arc=(r,w,pct,color)=>{const c=2*Math.PI*r;
+    return `<circle cx="14" cy="14" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="${w}"/>`+
+      (future||!(pct>0)?"":`<circle cx="14" cy="14" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c*Math.min(1,pct)} ${c}" transform="rotate(-90 14 14)"/>`);};
+  return `<svg class="ring" width="28" height="28" viewBox="0 0 28 28">${arc(11.5,3,task,"var(--tint)")}${habit===null?"":arc(6.5,3,habit,"var(--habit)")}</svg>`;}
 const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
 function curProject(){return S.ovProj!=="all"&&S.settings.projects.find(p=>p.id===S.ovProj)||null;}
 function renderOverview(){
@@ -570,7 +579,7 @@ function renderOverview(){
       <span class="date"><b>${d.getDate()}</b><span>週${DOW[d.getDay()]} ${p?`<span class="dot" style="background:${p.c};width:6px;height:6px"></span>`:""}</span></span>
       <span class="mid"><span class="t">${esc(first)}</span></span>
       <span class="ov-mood">${moodMark(day.mood)}</span>
-      ${items.length?ring(done/items.length,s>t):'<span style="width:28px"></span>'}<span class="chev">›</span></button>`;
+      ${ring(items.length?done/items.length:0, habits().length?habits().filter(([k])=>(day.habits||{})[k]).length/habits().length:null, s>t)}<span class="chev">›</span></button>`;
     s=addDays(s,1);
   }
   h+="</div>";
@@ -586,11 +595,11 @@ function renderSettings(){
     <div class="sec-f">會顯示在總覽、鎖定畫面和本週摘要。加到主畫面時的名稱，可以在「加入主畫面」那一步另外取。</div>`;
   h+=`<div class="sec-h"><b>專案</b></div><div class="group">${st.projects.map(p=>
       `<button class="row plain" style="width:100%;text-align:left" data-act="projEdit" data-id="${esc(p.id)}"><span class="txt">${esc(p.name)}<div class="meta">${md(p.start)} – ${md(p.end)}（${daysBetween(p.start,p.end)+1} 天）</div></span><span class="chev">›</span></button>`).join("")}
-    <button class="row add" style="width:100%" data-act="projEdit"><span class="plus">${plusSvg(12,"#fff",2.2)}</span><span class="txt" style="color:var(--tint)">新增專案</span></button></div>
+    <button class="row add" style="width:100%" data-act="projEdit"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增專案</span></button></div>
     <div class="sec-f">行事曆本身沒有結束日，可以一直用下去。專案是其中一段有名字的期間，總覽可以切換只看那段。</div>`;
   h+=`<div class="sec-h"><b>習慣</b></div><div class="group">${st.habits.map(x=>
       `<button class="row plain" style="width:100%;text-align:left" data-act="habitEdit" data-k="${esc(x.k)}"><span class="txt">${esc(x.label)}${x.sub?`<div class="meta">${esc(x.sub)}</div>`:""}</span><span class="chev">›</span></button>`).join("")}
-    <button class="row add" style="width:100%" data-act="habitEdit"><span class="plus">${plusSvg(12,"#fff",2.2)}</span><span class="txt" style="color:var(--tint)">新增習慣</span></button></div>`;
+    <button class="row add" style="width:100%" data-act="habitEdit"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增習慣</span></button></div>`;
   h+=`<div class="sec-h"><b>每個時段最多幾件</b></div><div class="seg" style="margin-top:0">${[1,2,3,4,5].map(n=>`<button class="${st.maxPer===n?"on":""}" data-act="setMax" data-n="${n}">${n}</button>`).join("")}</div>
     <div class="sec-f" style="padding-top:0">刻意的上限，防止排太滿。</div>`;
   h+=`<div class="sec-h"><b>生理週期</b></div><div class="group">
@@ -1101,11 +1110,44 @@ document.addEventListener("touchend",()=>{
   setTimeout(()=>{ app.style.transition=""; app.style.transform=""; app.classList.remove("swiping"); b.under.remove(); if(go) overBack(); },250);
 });
 
-// swipe week
-let tx=null,ty=null;
-document.addEventListener("touchstart",e=>{const w=e.target.closest("#week");if(!w){tx=null;return;}tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
-document.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
-  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){S.sel=addDays(S.sel,dx<0?7:-7);render();}},{passive:true});
+// ---------- 水平滑動：週列（拖整排日期）＋計畫頁內容（換前後一天） ----------
+// 判斷方式參考 iOS：先移動超過 10px 且明顯是橫向才接手；放開時滑超過 1/4 寬（週列）或 70px（內容），或滑得夠快，就換過去
+let HS=null;
+document.addEventListener("touchstart",e=>{
+  HS=null; if(e.touches.length>1||sheetCtx||DR||SL||EB) return;
+  const t=e.touches[0], tg=e.target;
+  if(tg.closest("#week")){ const tr=tg.closest("#week").querySelector(".week-track"); HS={kind:"week",el:tr,W:tr.parentNode.getBoundingClientRect().width}; }
+  else if(S.tab==="plan"&&!tg.closest(".tabbar,.sheet,input,textarea,.undo")&&document.getElementById("dayBody")){ HS={kind:"day",el:document.getElementById("dayBody"),W:window.innerWidth}; }
+  else return;
+  Object.assign(HS,{x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0});
+},{passive:true});
+document.addEventListener("touchmove",e=>{
+  if(!HS) return; if(DR||SL){HS=null;return;}
+  const t=e.touches[0], dx=t.clientX-HS.x, dy=t.clientY-HS.y;
+  if(!HS.on){ if(Math.hypot(dx,dy)<10) return; if(Math.abs(dx)<Math.abs(dy)*1.3){HS=null;return;} HS.on=true; HS.x0=dx; HS.el.style.transition="none"; }
+  e.preventDefault(); HS.dx=dx;
+  if(HS.kind==="week") HS.el.style.transform=`translateX(calc(-33.3333% + ${dx}px))`;
+  else { HS.el.style.transform=`translateX(${dx}px)`; HS.el.style.opacity=String(1-Math.min(.5,Math.abs(dx)/HS.W)); }
+},{passive:false});
+document.addEventListener("touchend",()=>{
+  const h=HS; HS=null; if(!h||!h.on) return;
+  const v=Math.abs(h.dx)/Math.max(1,Date.now()-h.t), dir=h.dx<0?1:-1;   // 往左滑＝下一個，往右滑＝上一個
+  const go=h.kind==="week"?(Math.abs(h.dx)>h.W/4||v>0.35):(Math.abs(h.dx)>70||(Math.abs(h.dx)>30&&v>0.35));
+  const ease="transform .26s cubic-bezier(.2,.8,.3,1),opacity .26s";
+  h.el.style.transition=ease;
+  if(!go){ h.el.style.transform=h.kind==="week"?"translateX(-33.3333%)":""; h.el.style.opacity=""; return; }
+  if(h.kind==="week"){
+    h.el.style.transform=`translateX(${dir>0?"-66.6667%":"0%"})`;
+    setTimeout(()=>{ S.sel=addDays(S.sel,7*dir); S.adding=null; render(); },260);
+  } else {
+    h.el.style.transform=`translateX(${-dir*h.W}px)`; h.el.style.opacity="0";
+    setTimeout(()=>{ S.sel=addDays(S.sel,dir); S.adding=null; render();
+      const nb=document.getElementById("dayBody"); if(!nb) return;
+      nb.style.transition="none"; nb.style.transform=`translateX(${dir*h.W*0.3}px)`; nb.style.opacity="0";
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ nb.style.transition=ease; nb.style.transform=""; nb.style.opacity=""; }));
+    },200);
+  }
+});
 
 let toastT=null;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),1800);}
 

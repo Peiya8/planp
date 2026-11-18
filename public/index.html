@@ -98,6 +98,8 @@ input,textarea{font:inherit;color:inherit}
 .feel-thumb.txt{font-size:13px;font-weight:600;width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:flex;align-items:center;justify-content:center}
 .active .feel-thumb{transform:translate(-50%,-50%) scale(1.3)}
 .removing .feel-thumb{opacity:.35}
+.holding .feel-thumb{opacity:.7}
+.holding .feel-name{color:var(--label2)}
 .feel-row.ro .feel-thumb{font-size:22px}
 .chip[data-slide]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s cubic-bezier(.2,.9,.3,1.3)}
 .chip.lifted{transform:scale(1.12);background:var(--tint-soft)}
@@ -1018,21 +1020,31 @@ function startSlide(el,x){
   paintSlide();
 }
 function moveSlide(x){ SL.v=Math.max(-0.25,Math.min(1,SL.startV+(x-SL.startX)/SL.W)); paintSlide(); }
+// 拉到最左邊要「停一下」（HOLD_MS）才會進入可移除狀態，避免手滑太快誤刪
+const HOLD_MS=700;
 function paintSlide(){
-  const v=SL.v, gone=v<=DEL_AT;
+  const v=SL.v, inZone=v<=DEL_AT;
+  if(inZone&&!SL.zoneAt){ SL.zoneAt=Date.now(); SL.armed=false; clearTimeout(SL.armT);
+    SL.armT=setTimeout(()=>{ if(SL&&SL.zoneAt){ SL.armed=true; paintSlide(); } },HOLD_MS); }
+  if(!inZone&&SL.zoneAt){ SL.zoneAt=0; SL.armed=false; clearTimeout(SL.armT); }
   SL.thumb.style.left=(Math.max(v,-0.07)*100)+"%";
   SL.fill.style.width=(Math.max(v,0)*100)+"%";
-  SL.box.classList.toggle("removing",gone);
-  SL.nameEl.textContent=gone?(SL.isNew?"放開取消":"放開移除"):SL.name0;
+  SL.box.classList.toggle("holding",inZone&&!SL.armed);
+  SL.box.classList.toggle("removing",inZone&&SL.armed);
+  SL.nameEl.textContent=!inZone?SL.name0:(SL.armed?(SL.isNew?"放開取消":"放開移除"):"停一下…");
 }
 function endSlide(){
-  const {f,t,v,isNew,el,card,thumb}=SL; SL=null;
+  clearTimeout(SL.armT);
+  let {f,t,v,isNew,el,card,thumb,armed}=SL; SL=null;
+  if(v<=DEL_AT&&!armed) v=0.05;   // 沒停夠久：不移除，留在最低
+  el.classList.remove("holding");
   if(v>DEL_AT){ const r=thumb.getBoundingClientRect(); burst(t,v,r.left+r.width/2,r.top+r.height/2); }
   el.classList.remove("active","lifted","removing");
   if(card) card.remove();
   if(isNew&&v<=DEL_AT){ render(); return; }
+  const snap=v<=DEL_AT?snapDays([S.sel]):null;
   setEntry(f,t,v);
-  if(!isNew&&v<=DEL_AT) toast("今天沒有這個"+FEEL[f].label+"了");
+  if(!isNew&&snap) showUndo("今天沒有這個"+FEEL[f].label+"了",snap);
 }
 
 // ---------- 計畫頁：長按事項浮起來，拖曳排序（可以拖到別的時段） ----------

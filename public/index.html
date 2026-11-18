@@ -170,6 +170,13 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .drag-float::before{display:none}
 .under{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);padding-top:calc(var(--safe-t) + 8px);transform:translateX(-30%);pointer-events:none}
 #app.swiping{box-shadow:-6px 0 24px rgba(0,0,0,.14)}
+.undo{position:fixed;left:16px;right:16px;bottom:calc(var(--safe-b) + 84px);z-index:41;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:rgba(30,30,30,.94);color:#fff;border-radius:14px;padding:12px 16px;font-size:15px;opacity:0;transform:translateY(16px);transition:all .22s;pointer-events:none}
+.undo.show{opacity:1;transform:none;pointer-events:auto}
+.undo button{color:var(--tint);font-weight:700;font-size:15px;padding:4px 2px}
+.carry .btn-s{position:relative;z-index:1}
+.drop-zone .empty{text-align:center}
+.dragging [data-carrygroup].drop-on{outline:2px dashed var(--tint);outline-offset:-2px}
 .diary-read{padding:14px 16px;font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 /* lock screen */
 .lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
@@ -188,6 +195,7 @@ textarea.summary{display:block;width:calc(100% - 32px);margin:10px 16px 0;height
 <div class="backdrop" id="backdrop"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
+<div class="undo" id="undo"></div>
 
 <script>
 (function(){
@@ -445,17 +453,17 @@ function renderPlan(){
   // carried
   const cs=carried(S.sel);
   if(cs.length){
-    h+=`<div class="sec-h"><b>順延</b><span>${cs.length} 件還沒決定</span></div><div class="group">`;
-    cs.forEach(c=>{h+=`<div class="row plain carry"><span class="bullet">•</span><span class="txt">${esc(c.t)}<span class="pill">${md(c.origin)} ${c.perLabel}</span></span>
+    h+=`<div class="sec-h"><b>順延</b><span>${cs.length} 件還沒決定</span></div><div class="group" data-carrygroup>`;
+    cs.forEach(c=>{h+=`<div class="row plain carry" data-drag data-carry data-id="${c.id}" data-from="${c.from}" data-per="${c.per}"><span class="bullet">•</span><span class="txt">${esc(c.t)}<span class="pill">${md(c.origin)} ${c.perLabel}</span></span>
       <button class="btn-s" data-act="sched" data-from="${c.from}" data-per="${c.per}" data-id="${c.id}">排入</button></div>`});
-    h+=`</div><div class="sec-f">排到後面某天，或選「放掉」。放掉也是一種完成。</div>`;
+    h+=`</div><div class="sec-f">長按可以直接拖到下面的時段；或按「排入」選別天、放掉。放掉也是一種完成。</div>`;
   }
   PERIODS.forEach(([k,label])=>{
     const items=day[k]||[]; const active=items.filter(i=>!i.movedTo);
     h+=`<div class="sec-h"><b>${label}</b><span>${active.filter(i=>i.done).length}/${active.length||0}</span></div><div class="group" data-pergroup="${k}">`;
     items.forEach(it=>{
       if(it.movedTo){h+=`<div class="row" data-id="${it.id}"><span class="check" style="border-style:dashed"></span><span class="txt moved">${esc(it.t)}<span class="pill">${it.movedTo==="dropped"?"已放掉":"→ "+md(it.movedTo)}</span></span></div>`;return;}
-      h+=`<div class="row" data-drag data-id="${it.id}"><button class="check ${it.done?"on":""}" data-act="toggle" data-per="${k}" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
+      h+=`<div class="row" data-drag data-id="${it.id}"${it.fromId&&it.from?` data-fromid="${it.fromId}"`:""}><button class="check ${it.done?"on":""}" data-act="toggle" data-per="${k}" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
         <span class="txt ${it.done?"done":""}" data-act="edit" data-per="${k}" data-id="${it.id}">${esc(it.t)}</span></div>`;
     });
     if(S.adding===k){
@@ -777,9 +785,10 @@ sheet.addEventListener("click",e=>{
   if(a==="doSched"||a==="drop"){
     const drop=a==="drop";
     const src=(getDay(c.from)[c.fromPer]||[]).find(i=>i.id===c.id)||{};
-    if(!drop) mutate(c.date,d=>{(d[c.per]=d[c.per]||[]).push({id:rid(),t:c.t,done:false,from:c.from,origin:src.origin||src.from||c.from,moves:(src.moves||0)+1});},{rerender:false});
+    const snap=snapDays([c.from,c.date]);
+    if(!drop) mutate(c.date,d=>{(d[c.per]=d[c.per]||[]).push(schedItem(src,c.from,c.fromPer));},{rerender:false});
     mutate(c.from,d=>{const it=(d[c.fromPer]||[]).find(i=>i.id===c.id); if(it){ it.movedTo=drop?"dropped":c.date; if(drop) it.droppedAt=Date.now(); }});
-    toast(drop?"已放掉":"已排到 "+md(c.date)); return closeSheet();
+    closeSheet(); showUndo(drop?"已放掉":`已排到 ${md(c.date)} ${perLabel(c.per)}`,snap); return;
   }
   if(a==="saveEdit"||a==="moveEdit"){
     const v=(document.getElementById("editinput").value||"").trim();
@@ -972,12 +981,20 @@ document.addEventListener("touchmove",e=>{ if(DR) e.preventDefault(); },{passive
 document.addEventListener("click",e=>{ if(eatClick){ e.stopPropagation(); e.preventDefault(); eatClick=false; } },true);
 function startDrag(row,y){
   dpress=null; eatClick=true;
+  const kind=row.hasAttribute("data-carry")?"carry":"item";
+  // 從順延排進來的事，可以拖回「順延」退回去；順延區不在畫面上時，臨時放一個
+  if(kind==="item"&&row.dataset.fromid&&!app.querySelector("[data-carrygroup]")){
+    const first=app.querySelector("[data-pergroup]"); const hd=first&&first.previousElementSibling;
+    if(hd){ const t=document.createElement("div"); t.innerHTML=`<div class="sec-h"><b>順延</b><span>拖到這裡就退回</span></div><div class="group drop-zone" data-carrygroup><div class="empty">放回順延</div></div>`;
+      [...t.children].forEach(n=>hd.parentNode.insertBefore(n,hd)); }
+  }
   const r=row.getBoundingClientRect();
   const fl=row.cloneNode(true); fl.removeAttribute("data-drag"); fl.className+=" drag-float";
   fl.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
   document.body.appendChild(fl); requestAnimationFrame(()=>fl.classList.add("lifted"));
   row.classList.add("drag-ph");
-  DR={row,fl,offY:y-r.top,orig:orderNow(),y};
+  DR={row,fl,kind,offY:y-r.top,orig:orderNow(),home:row.parentNode,y};
+  app.classList.add("dragging");
   (function loop(){ if(!DR) return;
     const edge=90, bottom=window.innerHeight-130;
     if(DR.y<edge){ window.scrollBy(0,-Math.ceil((edge-DR.y)/8)); moveDrag(DR.y); }
@@ -987,25 +1004,51 @@ function startDrag(row,y){
 function orderNow(){ const o={}; app.querySelectorAll("[data-pergroup]").forEach(g=>{ o[g.dataset.pergroup]=[...g.querySelectorAll(":scope > [data-id]")].map(r=>r.dataset.id); }); return o; }
 function moveDrag(y){
   DR.y=y; DR.fl.style.top=(y-DR.offY)+"px";
+  // 可以放的地方：今天的三個時段；順延的事可以放回順延；從順延來的事可以拖回順延
   const groups=[...app.querySelectorAll("[data-pergroup]")]; if(!groups.length) return;
+  const cg=app.querySelector("[data-carrygroup]");
+  if(cg&&(DR.kind==="carry"||DR.row.dataset.fromid)) groups.unshift(cg);
   // 找手指所在（或最近）的時段
   let g=groups[0], best=Infinity;
   groups.forEach(x=>{ const r=x.getBoundingClientRect(); const d=y<r.top?r.top-y:(y>r.bottom?y-r.bottom:0); if(d<best){best=d;g=x;} });
   const cur=DR.row.parentNode;
-  if(g!==cur){ const n=g.querySelectorAll(":scope > [data-drag]").length;
+  if(g!==cur&&g.hasAttribute("data-pergroup")){ const n=[...g.querySelectorAll(":scope > [data-drag]")].filter(x=>x!==DR.row).length;
     if(n>=maxPer()){ if(!DR.fullWarned){ DR.fullWarned=true; toast(`那個時段已經有 ${n} 件了`); } return; } }
   DR.fullWarned=false;
+  g.classList.toggle("drop-on",g.hasAttribute("data-carrygroup")&&g!==DR.home);
+  app.querySelectorAll(".drop-on").forEach(x=>{ if(x!==g) x.classList.remove("drop-on"); });
   const rows=[...g.querySelectorAll(":scope > [data-id]")].filter(r=>r!==DR.row);
   let ref=rows.find(r=>{ const b=r.getBoundingClientRect(); return y<b.top+b.height/2; });
   if(!ref){ const last=rows[rows.length-1]; ref=last?last.nextSibling:g.firstChild; }
   if(ref!==DR.row&&DR.row.nextSibling!==ref) g.insertBefore(DR.row,ref);
 }
 function endDrag(){
-  const {row,fl,orig}=DR; DR=null;
+  const {row,fl,orig,kind,home}=DR; DR=null; app.classList.remove("dragging");
+  const dest=row.parentNode;
   const r=row.getBoundingClientRect();
   fl.classList.remove("lifted"); fl.style.top=r.top+"px";
   setTimeout(()=>{ fl.remove(); row.classList.remove("drag-ph");
     const now=orderNow();
+    // 順延 → 今天某個時段：排進去（插在放開的位置）
+    if(kind==="carry"&&dest&&dest.dataset.pergroup){
+      const k=dest.dataset.pergroup, from=row.dataset.from, fper=row.dataset.per, sid=row.dataset.id;
+      const src=(getDay(from)[fper]||[]).find(i=>i.id===sid); if(!src) return render();
+      const snap=snapDays([from,S.sel]), item=schedItem(src,from,fper);
+      mutate(S.sel,d=>{ const all={}; PERIODS.forEach(([p])=>(d[p]||[]).forEach(it=>all[it.id]=it)); all[sid]=item;
+        PERIODS.forEach(([p])=>{ if(now[p]) d[p]=now[p].map(id=>all[id]).filter(Boolean); }); },{rerender:false});
+      mutate(from,d=>{const it=(d[fper]||[]).find(i=>i.id===sid); if(it) it.movedTo=S.sel;});
+      return showUndo(`已排到${perLabel(k)}`,snap);
+    }
+    if(kind==="carry") return render();
+    // 從順延排進來的事 → 拖回順延：退回去
+    if(dest&&dest.hasAttribute("data-carrygroup")){
+      const id=row.dataset.id, d0=getDay(S.sel); let it=null; PERIODS.forEach(([p])=>{ const x=(d0[p]||[]).find(i=>i.id===id); if(x) it=x; });
+      if(!it||!it.from) return render();
+      const snap=snapDays([it.from,S.sel]);
+      mutate(S.sel,d=>{ PERIODS.forEach(([p])=>{ d[p]=(d[p]||[]).filter(i=>i.id!==id); }); },{rerender:false});
+      mutate(it.from,d=>{ PERIODS.forEach(([p])=>(d[p]||[]).forEach(x=>{ if(x.id===it.fromId&&x.movedTo===S.sel) delete x.movedTo; })); });
+      return showUndo("已退回順延",snap);
+    }
     if(JSON.stringify(now)!==JSON.stringify(orig)){
       mutate(S.sel,d=>{ const all={}; PERIODS.forEach(([k])=>(d[k]||[]).forEach(it=>all[it.id]=it));
         PERIODS.forEach(([k])=>{ if(now[k]) d[k]=now[k].map(id=>all[id]).filter(Boolean); }); });
@@ -1013,6 +1056,24 @@ function endDrag(){
   },160);
   setTimeout(()=>{eatClick=false;},400);
 }
+
+// 從順延排進某天時建立的新事項（記住來源，才能退回、算拖了幾天）
+function schedItem(src,from,fper){ return {id:rid(),t:src.t,done:false,from,fromId:src.id,fromPer:fper,origin:src.origin||src.from||from,moves:(src.moves||0)+1}; }
+const perLabel=k=>(PERIODS.find(p=>p[0]===k)||[,""])[1];
+// ---------- 復原：底部出現「復原」，幾秒內按一下就回到操作前 ----------
+function snapDays(dates){ const o={}; [...new Set(dates)].forEach(d=>{ o[d]=S.days[d]?clone(S.days[d]):null; }); return o; }
+let undoT=null;
+function showUndo(msg,snap){
+  const bar=document.getElementById("undo");
+  bar.innerHTML=`<span>${esc(msg)}</span><button data-undo>復原</button>`;
+  bar.classList.add("show"); clearTimeout(undoT);
+  bar.querySelector("[data-undo]").onclick=()=>{ hideUndo();
+    Object.keys(snap).forEach(date=>{ const b=snap[date];
+      mutate(date,d=>{ Object.keys(d).forEach(k=>delete d[k]); Object.assign(d,b||blank(date)); },{rerender:false}); });
+    render(); toast("已復原"); };
+  undoT=setTimeout(hideUndo,6000);
+}
+function hideUndo(){ clearTimeout(undoT); const bar=document.getElementById("undo"); if(bar) bar.classList.remove("show"); }
 
 // ---------- 總覽的內頁：從螢幕最左邊往右滑，回到總覽（像 iOS） ----------
 let EB=null;

@@ -36,7 +36,7 @@ html,body{margin:0;background:var(--bg);color:var(--label);
   font-size:17px;line-height:1.3;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
-#app{min-height:100vh;padding-top:calc(var(--safe-t) + 8px);padding-bottom:calc(var(--safe-b) + 96px)}
+#app{position:relative;z-index:1;background:var(--bg);min-height:100vh;padding-top:calc(var(--safe-t) + 8px);padding-bottom:calc(var(--safe-b) + 96px)}
 .topbar{display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:6px 16px 0;min-height:36px}
 .link{color:var(--tint);font-size:17px}
 .link:disabled{opacity:.35}
@@ -163,6 +163,13 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .set-in{flex:1;border:0;outline:0;background:transparent;padding:12px 0;font-size:17px;min-width:0;color:var(--label)}
 .set-in.small{flex:none;width:auto;text-align:right;background:var(--fill);border-radius:8px;padding:6px 10px;-webkit-appearance:none;max-width:160px}
 .proj-chips{padding:4px 16px 0}
+.row[data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.drag-ph{opacity:0}
+.drag-float{position:fixed;z-index:35;margin:0;background:var(--card);border-radius:12px;pointer-events:none;transition:transform .18s cubic-bezier(.2,.9,.3,1.2),box-shadow .18s,top .15s ease-out}
+.drag-float.lifted{transform:scale(1.03);box-shadow:0 10px 28px rgba(0,0,0,.18);transition:transform .18s cubic-bezier(.2,.9,.3,1.2),box-shadow .18s}
+.drag-float::before{display:none}
+.under{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);padding-top:calc(var(--safe-t) + 8px);transform:translateX(-30%);pointer-events:none}
+#app.swiping{box-shadow:-6px 0 24px rgba(0,0,0,.14)}
 .diary-read{padding:14px 16px;font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 /* lock screen */
 .lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
@@ -429,6 +436,7 @@ function weekStrip(){
 }
 // 加號用線條畫，字型裡的「+」不會在圓圈正中間
 const plusSvg=(n,c,w)=>`<svg width="${n}" height="${n}" viewBox="0 0 12 12" style="display:block"><path d="M6 1v10M1 6h10" stroke="${c}" stroke-width="${w*12/n}" stroke-linecap="round"/></svg>`;
+const greenCheck=`<svg width="18" height="14" viewBox="0 0 13 10" aria-label="有做到"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const checkSvg=`<svg width="13" height="10" viewBox="0 0 13 10"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function renderPlan(){
   const day=getDay(S.sel); const t=todayStr();
@@ -444,10 +452,10 @@ function renderPlan(){
   }
   PERIODS.forEach(([k,label])=>{
     const items=day[k]||[]; const active=items.filter(i=>!i.movedTo);
-    h+=`<div class="sec-h"><b>${label}</b><span>${active.filter(i=>i.done).length}/${active.length||0}</span></div><div class="group">`;
+    h+=`<div class="sec-h"><b>${label}</b><span>${active.filter(i=>i.done).length}/${active.length||0}</span></div><div class="group" data-pergroup="${k}">`;
     items.forEach(it=>{
-      if(it.movedTo){h+=`<div class="row"><span class="check" style="border-style:dashed"></span><span class="txt moved">${esc(it.t)}<span class="pill">${it.movedTo==="dropped"?"已放掉":"→ "+md(it.movedTo)}</span></span></div>`;return;}
-      h+=`<div class="row"><button class="check ${it.done?"on":""}" data-act="toggle" data-per="${k}" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
+      if(it.movedTo){h+=`<div class="row" data-id="${it.id}"><span class="check" style="border-style:dashed"></span><span class="txt moved">${esc(it.t)}<span class="pill">${it.movedTo==="dropped"?"已放掉":"→ "+md(it.movedTo)}</span></span></div>`;return;}
+      h+=`<div class="row" data-drag data-id="${it.id}"><button class="check ${it.done?"on":""}" data-act="toggle" data-per="${k}" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
         <span class="txt ${it.done?"done":""}" data-act="edit" data-per="${k}" data-id="${it.id}">${esc(it.t)}</span></div>`;
     });
     if(S.adding===k){
@@ -647,7 +655,7 @@ function renderDayDetail(date){
   });
   const hb=day.habits||{};
   h+=`<div class="sec-h"><b>習慣</b></div><div class="group">`+habits().map(([k,label])=>
-    `<div class="row plain"><span class="txt">${esc(label)}</span><span class="meta" style="font-size:15px;${hb[k]?"color:var(--green);font-weight:600":""}">${hb[k]?"✓ 有做到":"—"}</span></div>`).join("")+`</div>`;
+    `<div class="row plain"><span class="txt">${esc(label)}</span><span class="meta" style="font-size:15px">${hb[k]?greenCheck:"—"}</span></div>`).join("")+`</div>`;
   const kv=(k,v)=>`<div class="row plain"><span class="txt" style="flex:none;color:var(--label2);width:64px">${k}</span><span class="txt">${v?esc(v):'<span style="color:var(--label3)">—</span>'}</span></div>`;
   const sleep=[day.sleepAt&&(day.sleepAt+" 睡"),day.wakeAt&&(day.wakeAt+" 起")].filter(Boolean).join(" → ");
   ["mood","body"].forEach(f=>{const arr=entries(day,f);
@@ -835,7 +843,7 @@ document.addEventListener("click",e=>{
   if(a==="setMax"){S.settings.maxPer=+b.dataset.n;saveSettings();render();return;}
   if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;if(cy.on&&!cy.start)cy.start=todayStr();saveSettings();render();return;}
   if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
-  if(a==="overBack"){S.overDay=null;S.overPage=null;render();window.scrollTo(0,S.overScroll||0);return;}
+  if(a==="overBack"){overBack();return;}
   if(a==="overEdit"){S.sel=S.overDay;S.overDay=null;S.tab="plan";ls.set("tab","plan");render();window.scrollTo(0,0);return;}
   if(a==="toggle"){const k=b.dataset.per,id=b.dataset.id;mutate(S.sel,d=>{const it=d[k].find(i=>i.id===id);if(it)it.done=!it.done;});return;}
   if(a==="habit"){const k=b.dataset.k;mutate(S.sel,d=>{d.habits=d.habits||{};d.habits[k]=!d.habits[k];});return;}
@@ -943,6 +951,94 @@ function endSlide(){
   setEntry(f,t,v);
   if(!isNew&&v<=DEL_AT) toast("今天沒有這個"+FEEL[f].label+"了");
 }
+
+// ---------- 計畫頁：長按事項浮起來，拖曳排序（可以拖到別的時段） ----------
+let DR=null, dpress=null, lastY=0, eatClick=false;
+document.addEventListener("pointerdown",e=>{
+  const row=e.target.closest("[data-drag]");
+  if(!row||S.tab!=="plan"||S.adding||sheetCtx||(e.pointerType==="mouse"&&e.button!==0)) return;
+  lastY=e.clientY;
+  dpress={row,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{ if(dpress&&dpress.row===row) startDrag(row,lastY); },LONG_MS)};
+});
+document.addEventListener("pointermove",e=>{
+  lastY=e.clientY;
+  if(DR){ e.preventDefault(); moveDrag(e.clientY); return; }
+  if(dpress&&Math.hypot(e.clientX-dpress.x,e.clientY-dpress.y)>10){ clearTimeout(dpress.timer); dpress=null; }
+});
+document.addEventListener("pointerup",()=>{ if(dpress){clearTimeout(dpress.timer);dpress=null;} if(DR) endDrag(); });
+document.addEventListener("pointercancel",()=>{ if(dpress){clearTimeout(dpress.timer);dpress=null;} if(DR) endDrag(); });
+document.addEventListener("touchmove",e=>{ if(DR) e.preventDefault(); },{passive:false});
+// 拖完放開時不要順便觸發「打勾」或「編輯」
+document.addEventListener("click",e=>{ if(eatClick){ e.stopPropagation(); e.preventDefault(); eatClick=false; } },true);
+function startDrag(row,y){
+  dpress=null; eatClick=true;
+  const r=row.getBoundingClientRect();
+  const fl=row.cloneNode(true); fl.removeAttribute("data-drag"); fl.className+=" drag-float";
+  fl.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  document.body.appendChild(fl); requestAnimationFrame(()=>fl.classList.add("lifted"));
+  row.classList.add("drag-ph");
+  DR={row,fl,offY:y-r.top,orig:orderNow(),y};
+  (function loop(){ if(!DR) return;
+    const edge=90, bottom=window.innerHeight-130;
+    if(DR.y<edge){ window.scrollBy(0,-Math.ceil((edge-DR.y)/8)); moveDrag(DR.y); }
+    else if(DR.y>bottom){ window.scrollBy(0,Math.ceil((DR.y-bottom)/8)); moveDrag(DR.y); }
+    requestAnimationFrame(loop); })();
+}
+function orderNow(){ const o={}; app.querySelectorAll("[data-pergroup]").forEach(g=>{ o[g.dataset.pergroup]=[...g.querySelectorAll(":scope > [data-id]")].map(r=>r.dataset.id); }); return o; }
+function moveDrag(y){
+  DR.y=y; DR.fl.style.top=(y-DR.offY)+"px";
+  const groups=[...app.querySelectorAll("[data-pergroup]")]; if(!groups.length) return;
+  // 找手指所在（或最近）的時段
+  let g=groups[0], best=Infinity;
+  groups.forEach(x=>{ const r=x.getBoundingClientRect(); const d=y<r.top?r.top-y:(y>r.bottom?y-r.bottom:0); if(d<best){best=d;g=x;} });
+  const cur=DR.row.parentNode;
+  if(g!==cur){ const n=g.querySelectorAll(":scope > [data-drag]").length;
+    if(n>=maxPer()){ if(!DR.fullWarned){ DR.fullWarned=true; toast(`那個時段已經有 ${n} 件了`); } return; } }
+  DR.fullWarned=false;
+  const rows=[...g.querySelectorAll(":scope > [data-id]")].filter(r=>r!==DR.row);
+  let ref=rows.find(r=>{ const b=r.getBoundingClientRect(); return y<b.top+b.height/2; });
+  if(!ref){ const last=rows[rows.length-1]; ref=last?last.nextSibling:g.firstChild; }
+  if(ref!==DR.row&&DR.row.nextSibling!==ref) g.insertBefore(DR.row,ref);
+}
+function endDrag(){
+  const {row,fl,orig}=DR; DR=null;
+  const r=row.getBoundingClientRect();
+  fl.classList.remove("lifted"); fl.style.top=r.top+"px";
+  setTimeout(()=>{ fl.remove(); row.classList.remove("drag-ph");
+    const now=orderNow();
+    if(JSON.stringify(now)!==JSON.stringify(orig)){
+      mutate(S.sel,d=>{ const all={}; PERIODS.forEach(([k])=>(d[k]||[]).forEach(it=>all[it.id]=it));
+        PERIODS.forEach(([k])=>{ if(now[k]) d[k]=now[k].map(id=>all[id]).filter(Boolean); }); });
+    } else render();
+  },160);
+  setTimeout(()=>{eatClick=false;},400);
+}
+
+// ---------- 總覽的內頁：從螢幕最左邊往右滑，回到總覽（像 iOS） ----------
+let EB=null;
+function overBack(){ S.overDay=null; S.overPage=null; render(); window.scrollTo(0,S.overScroll||0); }
+document.addEventListener("touchstart",e=>{
+  if(S.tab!=="over"||!(S.overDay||S.overPage)||sheetCtx||e.touches.length>1) return;
+  const t=e.touches[0]; if(t.clientX>28) return;
+  EB={x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0};
+},{passive:true});
+document.addEventListener("touchmove",e=>{
+  if(!EB) return; const t=e.touches[0], dx=t.clientX-EB.x, dy=t.clientY-EB.y;
+  if(!EB.on){ if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){EB=null;return;} if(dx<10) return;
+    EB.on=true; const u=document.createElement("div"); u.className="under";
+    u.innerHTML=`<div style="transform:translateY(${-(S.overScroll||0)}px)">${renderOverview()}</div>`;
+    document.body.insertBefore(u,app); EB.under=u; app.classList.add("swiping"); }
+  e.preventDefault(); EB.dx=Math.max(0,dx);
+  app.style.transform=`translateX(${EB.dx}px)`;
+  EB.under.style.transform=`translateX(${-30+EB.dx/window.innerWidth*30}%)`;
+},{passive:false});
+document.addEventListener("touchend",()=>{
+  if(!EB) return; const b=EB; EB=null; if(!b.on) return;
+  const v=b.dx/Math.max(1,Date.now()-b.t), W=window.innerWidth, go=b.dx>W*0.35||v>0.45;
+  app.style.transition=b.under.style.transition="transform .24s cubic-bezier(.2,.8,.3,1)";
+  app.style.transform=go?`translateX(${W}px)`:""; b.under.style.transform=go?"translateX(0)":"translateX(-30%)";
+  setTimeout(()=>{ app.style.transition=""; app.style.transform=""; app.classList.remove("swiping"); b.under.remove(); if(go) overBack(); },250);
+});
 
 // swipe week
 let tx=null,ty=null;

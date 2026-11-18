@@ -182,8 +182,8 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .drop-zone .empty{text-align:center}
 .dragging [data-carrygroup].drop-on{outline:2px dashed var(--tint);outline-offset:-2px}
 #dayBody{will-change:transform}
-/* 日記分頁的主色是 #C35230（包含從日記打開的面板、底部分頁的「日記」） */
-body.tab-diary{--tint:#C35230;--tint-soft:rgba(195,82,48,.16);--on-tint:#FFFFFF}
+/* 計畫分頁的主色是 #C35230（包含從計畫打開的面板、底部分頁的「計畫」）；日記和總覽用預設的墨綠 */
+body.tab-plan{--tint:#C35230;--tint-soft:rgba(195,82,48,.16);--on-tint:#FFFFFF}
 .bubbles{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .bubble{position:absolute;left:0;top:0;font-size:40px;line-height:1;opacity:0;will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .bubble.txt{font-size:20px;font-weight:700;color:var(--on-tint);background:var(--tint);border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center}
@@ -407,7 +407,7 @@ const app=document.getElementById("app");
 function isEditing(){ if(typeof SL!=="undefined"&&SL) return true; const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type!=="checkbox"))}
 function render(){
   if(S.dbState==="auth") return renderLock();
-  document.body.classList.toggle("tab-diary",S.tab==="diary"); openRow=null;
+  document.body.classList.toggle("tab-plan",S.tab==="plan"); openRow=null;
   document.getElementById("tabbar").style.display="";
   renderTabbar();
   let h="";
@@ -566,7 +566,7 @@ function ring(task,habit,future){
   const arc=(r,w,pct,color)=>{const c=2*Math.PI*r;
     return `<circle cx="14" cy="14" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="${w}"/>`+
       (future||!(pct>0)?"":`<circle cx="14" cy="14" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c*Math.min(1,pct)} ${c}" transform="rotate(-90 14 14)"/>`);};
-  return `<svg class="ring" width="28" height="28" viewBox="0 0 28 28">${arc(11.5,3,task,"var(--tint)")}${habit===null?"":arc(6.5,3,habit,"var(--habit)")}</svg>`;}
+  return `<svg class="ring" width="28" height="28" viewBox="0 0 28 28">${arc(11.5,3,task,"#C35230")}${habit===null?"":arc(6.5,3,habit,"var(--habit)")}</svg>`;}
 const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
 function curProject(){return S.ovProj!=="all"&&S.settings.projects.find(p=>p.id===S.ovProj)||null;}
 function renderOverview(){

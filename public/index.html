@@ -87,7 +87,7 @@ input,textarea{font:inherit;color:inherit}
 /* chips */
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
 .chip{padding:8px 13px;border-radius:999px;background:var(--fill);font-size:15px;transition:all .15s}
-.feel-row{display:flex;align-items:center;gap:6px;padding:0 16px;min-height:54px;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .15s}
+.feel-row{display:flex;align-items:center;gap:6px;padding:0 16px;min-height:54px;position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .15s}
 .feel-row+.feel-row::before{content:"";position:absolute;top:0;right:0;left:16px;border-top:.5px solid var(--sep)}
 .feel-row.active{background:var(--fill)}
 .feel-name{width:72px;flex:none;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -512,7 +512,7 @@ function setEntry(f,t,v){
 }
 function feelField(d,f){
   const arr=entries(d,f);
-  let h=`<div class="sec-h"><b>${FEEL[f].label}</b>${arr.length?`<span>長按拖曳調整</span>`:""}</div><div class="group">`;
+  let h=`<div class="sec-h"><b>${FEEL[f].label}</b>${arr.length?`<span>左右拖曳調整</span>`:""}</div><div class="group">`;
   if(arr.length){
     h+=arr.map(e=>feelRow(f,e,true)).join("");
     h+=`<div class="chips" style="padding-top:8px"><button class="chip addtag" data-act="feelAdd" data-f="${f}" aria-label="新增">${plusSvg(14,"currentColor",1.8)}</button></div>`;
@@ -530,7 +530,7 @@ function renderDiary(){
   const d=getDay(S.sel);
   let h=header("日記");
   h+=feelField(d,"mood")+feelField(d,"body");
-  h+=`<div class="sec-f">點一下選取；長按可以拖曳調整程度，往左拉到底就是今天沒有這個感受。</div>`;
+  h+=`<div class="sec-f">點一下選取；左右拖可以調整程度，往左拉到底就是今天沒有這個感受。</div>`;
   h+=`<div class="sec-h"><b>睡眠</b><span>昨晚 → 今早</span></div><div class="group">
     <div class="times"><label>入睡<input type="time" data-f="sleepAt" value="${esc(d.sleepAt||"")}"></label>
     <label>起床<input type="time" data-f="wakeAt" value="${esc(d.wakeAt||"")}"></label></div>
@@ -540,6 +540,9 @@ function renderDiary(){
     <div class="sec-f">自動儲存。跟計畫不一樣不是失敗，是資料。</div>`;
   return h;
 }
+// 總覽那天顯示的 emoji：心情和身體裡，程度（slider）最高的那一個；一樣高時心情優先
+function topFeel(day){ const all=[...entries(day,"mood"),...entries(day,"body")]; if(!all.length) return "";
+  return all.reduce((a,b)=>b.v>a.v?b:a).t; }
 function moodMark(m){ if(!m) return "";
   if(typeof m!=="string"){ const arr=entries({m},"m").sort((a,b)=>b.v-a.v); if(!arr.length) return ""; m=arr[0].t; }
   const first=m.split(" ")[0];
@@ -581,7 +584,7 @@ function renderOverview(){
     h+=`<button class="row ov-row ${s===t?"today":""}" style="width:100%;text-align:left" data-act="goto" data-d="${s}">
       <span class="date"><b>${d.getDate()}</b><span>週${DOW[d.getDay()]} ${p?`<span class="dot" style="background:${p.c};width:6px;height:6px"></span>`:""}</span></span>
       <span class="mid"><span class="t">${esc(first)}</span></span>
-      <span class="ov-mood">${moodMark(day.mood)}</span>
+      <span class="ov-mood">${moodMark(topFeel(day))}</span>
       ${ring(items.length?done/items.length:0, habits().length?habits().filter(([k])=>(day.habits||{})[k]).length/habits().length:null, s>t)}<span class="chev">›</span></button>`;
     s=addDays(s,1);
   }
@@ -910,31 +913,36 @@ document.addEventListener("change",e=>{
     saveSettings(); setTimeout(()=>{ if(!isEditing()) render(); },50); return; }
   const f=e.target.dataset&&e.target.dataset.f; if(f==="sleepAt"||f==="wakeAt"){const v=e.target.value;mutate(S.sel,d=>{d[f]=v;},{rerender:false});}
 });
-// ---------- 長按拖曳：像 IG 限動的 emoji slider ----------
-// 已選的那一列：長按 → 那顆 emoji 放大、可以左右拖；沒選的選項：長按 → 下方浮出一條 slider。
-// 往左拉出最左邊（值 ≤ 2%）放開 → 當天就沒有這個感受。
+// ---------- emoji slider（像 IG 限動），不用長按 ----------
+// 已選的那一列：直接左右拖 → emoji 放大跟著手指走；上下滑還是捲動頁面。點一下 slider → 直接跳到那個位置。
+// 沒選的選項：點一下就選取（50%）。往左拉出最左邊（值 ≤ 2%）放開 → 當天就沒有這個感受。
 let press=null, SL=null, lastX=0;
-const LONG_MS=350;
+const LONG_MS=350; // 計畫頁拖曳排序用
 document.addEventListener("pointerdown",e=>{
   const el=e.target.closest("[data-slide]"); if(!el||(e.pointerType==="mouse"&&e.button!==0)) return;
-  lastX=e.clientX;
-  press={el,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{ if(press&&press.el===el) startSlide(el,lastX); },LONG_MS)};
+  lastX=e.clientX; press={el,x:e.clientX,y:e.clientY};
 });
 document.addEventListener("pointermove",e=>{
   lastX=e.clientX;
   if(SL){ e.preventDefault(); moveSlide(e.clientX); return; }
-  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){ clearTimeout(press.timer); press=null; }
+  if(!press) return;
+  const dx=e.clientX-press.x, dy=e.clientY-press.y;
+  if(press.el.hasAttribute("data-new")){ if(Math.hypot(dx,dy)>10) press=null; return; }
+  if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){ press=null; return; }       // 是在捲動
+  if(Math.abs(dx)>6){ const el=press.el, x0=press.x; press=null; startSlide(el,x0); moveSlide(e.clientX); }
 });
-document.addEventListener("pointerup",()=>{
+document.addEventListener("pointerup",e=>{
   if(SL) return endSlide();
-  if(press){ clearTimeout(press.timer); const el=press.el; press=null; tapSlide(el); }
+  if(press){ const el=press.el; press=null; tapSlide(el,e.clientX); }
 });
-document.addEventListener("pointercancel",()=>{ if(press){clearTimeout(press.timer);press=null;} if(SL) endSlide(); });
+document.addEventListener("pointercancel",()=>{ press=null; if(SL) endSlide(); });
 document.addEventListener("touchmove",e=>{ if(SL) e.preventDefault(); },{passive:false});
 document.addEventListener("contextmenu",e=>{ if(e.target.closest("[data-slide]")) e.preventDefault(); });
-function tapSlide(el){
-  if(el.hasAttribute("data-new")) setEntry(el.dataset.f,el.dataset.t,0.5);
-  else toast("長按拖曳可以調整，拉到最左邊就移除");
+function tapSlide(el,x){
+  if(el.hasAttribute("data-new")) return setEntry(el.dataset.f,el.dataset.t,0.5);
+  const tr=el.querySelector(".feel-track"); if(!tr) return;
+  const r=tr.getBoundingClientRect(); if(x<r.left-14||x>r.right+14) return;  // 點在名稱上不動作
+  setEntry(el.dataset.f,el.dataset.t,Math.max(0.05,Math.min(1,(x-r.left)/r.width)));
 }
 function startSlide(el,x){
   press=null;

@@ -182,6 +182,14 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 #dayBody{will-change:transform}
 /* 日記分頁的主色是 #C35230（包含從日記打開的面板、底部分頁的「日記」） */
 body.tab-diary{--tint:#C35230;--tint-soft:rgba(195,82,48,.16);--on-tint:#FFFFFF}
+.bubbles{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.bubble{position:absolute;font-size:26px;line-height:1;opacity:0;transform:translate(-50%,-50%) scale(.2);animation:bubble-up ease-out forwards;will-change:transform,opacity}
+.bubble.txt{font-size:13px;font-weight:700;color:#fff;background:var(--tint);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+@keyframes bubble-up{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+  15%{opacity:1;transform:translate(calc(-50% + var(--dx)*.18),calc(-50% + var(--dy)*.12)) scale(var(--s))}
+  70%{opacity:.95}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(calc(var(--s)*1.1)) rotate(var(--r))}}
 .diary-read{padding:14px 16px;font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 /* lock screen */
 .lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
@@ -213,7 +221,7 @@ const DOW=["日","一","二","三","四","五","六"];
 // 個人設定都存在雲端 settings（設定頁可改），這裡是沒設定時的預設值
 const DEFAULTS={appName:"計畫日記",maxPer:3,
   habits:[{k:"sleep",label:"早睡",sub:""},{k:"move",label:"運動",sub:""},{k:"read",label:"閱讀",sub:""}],
-  cycle:{on:false,start:"",len:28},projects:[],moodTags:[],bodyTags:[]};
+  cycle:{on:false,start:"",len:28},projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
 const PULL_MS=60000;
 
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -252,6 +260,7 @@ try{const c=JSON.parse(ls.get("cache_days")||"null");if(c&&typeof c==="object")S
 function normSettings(o){const x=Object.assign(clone(DEFAULTS),o&&typeof o==="object"?o:{});
   if(!Array.isArray(x.habits)) x.habits=clone(DEFAULTS.habits);
   if(!Array.isArray(x.projects)) x.projects=[];
+  ["moodTags","bodyTags","hiddenMood","hiddenBody"].forEach(k=>{ if(!Array.isArray(x[k])) x[k]=[]; });
   x.cycle=Object.assign({on:false,start:"",len:28},x.cycle||{});
   x.maxPer=Math.max(1,Math.min(9,+x.maxPer||3)); return x;}
 S.settings=normSettings(null);
@@ -491,11 +500,11 @@ function renderPlan(){
   return h+`</div>`; // #dayBody
 }
 // ---------- 心情／身體（多選，每個有程度 0~1） ----------
-const FEEL={mood:{label:"心情",opts:MOODS,tagKey:"moodTags"},body:{label:"身體",opts:BODIES,tagKey:"bodyTags"}};
+const FEEL={mood:{label:"心情",opts:MOODS,tagKey:"moodTags",hideKey:"hiddenMood"},body:{label:"身體",opts:BODIES,tagKey:"bodyTags",hideKey:"hiddenBody"}};
 function entries(day,f){const m=day&&day[f]; if(!m) return [];
   if(typeof m==="string") return [{t:m,v:0.5}];
   return Array.isArray(m)?m.filter(x=>x&&x.t).map(x=>({t:String(x.t),v:typeof x.v==="number"?x.v:0.5})):[];}
-function feelOpts(f){return [...FEEL[f].opts,...(S.settings[FEEL[f].tagKey]||[])];}
+function feelOpts(f){const hid=S.settings[FEEL[f].hideKey]||[]; return [...FEEL[f].opts.filter(o=>!hid.includes(o)),...(S.settings[FEEL[f].tagKey]||[])];}
 function feelParts(t){const i=t.indexOf(" "),first=i>0?t.slice(0,i):t;
   return /\p{Extended_Pictographic}/u.test(first)?{emo:first,name:i>0?t.slice(i+1):""}:{emo:"",name:t};}
 function thumbHTML(t){const p=feelParts(t);return p.emo?`<span class="feel-thumb">${esc(p.emo)}</span>`:`<span class="feel-thumb txt">${esc(p.name.slice(0,1))}</span>`;}
@@ -738,9 +747,11 @@ function tagsSheet(){
    <div class="sec-h" style="padding-left:16px">自訂一個新的</div>
    <div class="field" style="margin-top:0"><input id="taginput" placeholder="例如：焦慮、期待、頭痛" maxlength="16" enterkeyhint="done" autocomplete="off"></div>
    <button class="bigbtn" data-sact="addTag">新增並選取</button>
-   ${mine.length?`<div class="sec-h" style="padding-left:16px">你新增的${label}標籤</div><div class="group">${mine.map((t,i)=>
-     `<div class="row plain"><span class="txt">${esc(t)}</span><button class="btn-s" style="color:var(--red);background:transparent" data-sact="rmTag" data-i="${i}">移除</button></div>`).join("")}</div>
-     <div class="note">移除標籤不會影響已經選過它的日子。</div>`:`<div class="note">想加 emoji 也可以，直接打在文字前面。</div>`}`;
+   <div class="note">想加 emoji 也可以，直接打在文字前面。</div>
+   <div class="sec-h" style="padding-left:16px">管理${label}選項</div><div class="group">${feelOpts(c.f).map(t=>
+     `<div class="row plain"><span class="txt">${esc(t)}${mine.includes(t)?`<span class="pill">自訂</span>`:""}</span><button class="btn-s" style="color:var(--red);background:transparent" data-sact="rmTag" data-t="${esc(t)}">移除</button></div>`).join("")||`<div class="empty">沒有選項了</div>`}</div>
+   <div class="note">移除後不會再出現在選項裡，但已經選過它的日子會保留。</div>
+   ${(S.settings[FEEL[c.f].hideKey]||[]).length?`<button class="bigbtn ghost" data-sact="restoreTags">恢復內建的${label}選項</button>`:""}`;
 }
 // ---------- 本週摘要（貼給 claude.ai 分析用） ----------
 function weekSummary(sel){
@@ -843,7 +854,11 @@ sheet.addEventListener("click",e=>{
   }
   if(a==="pickFeel"){ setEntry(c.f,b.dataset.t,0.5); return closeSheet();
   }
-  if(a==="rmTag"){ const list=(S.settings[c.k]||[]).slice(); list.splice(+b.dataset.i,1); S.settings[c.k]=list; saveSettings(); render(); return refreshSheet(); }
+  if(a==="rmTag"){ const t=b.dataset.t, st=S.settings, hk=FEEL[c.f].hideKey;
+    if((st[c.k]||[]).includes(t)) st[c.k]=st[c.k].filter(x=>x!==t);
+    else st[hk]=[...new Set([...(st[hk]||[]),t])];
+    saveSettings(); render(); return refreshSheet(); }
+  if(a==="restoreTags"){ S.settings[FEEL[c.f].hideKey]=[]; saveSettings(); render(); return refreshSheet(); }
   if(a==="dropEdit"){ mutate(S.sel,d=>{const it=(d[c.origPer]||[]).find(i=>i.id===c.id); if(it){it.movedTo="dropped";it.droppedAt=Date.now();}}); toast("已放掉"); return closeSheet(); }
   if(a==="delete"){ mutate(S.sel,d=>{d[c.origPer]=(d[c.origPer]||[]).filter(i=>i.id!==c.id)}); toast("已刪除"); return closeSheet(); }
 });
@@ -939,10 +954,31 @@ document.addEventListener("pointercancel",()=>{ press=null; if(SL) endSlide(); }
 document.addEventListener("touchmove",e=>{ if(SL) e.preventDefault(); },{passive:false});
 document.addEventListener("contextmenu",e=>{ if(e.target.closest("[data-slide]")) e.preventDefault(); });
 function tapSlide(el,x){
-  if(el.hasAttribute("data-new")) return setEntry(el.dataset.f,el.dataset.t,0.5);
+  if(el.hasAttribute("data-new")){ const r=el.getBoundingClientRect();
+    if(el.dataset.f==="mood") burst(el.dataset.t,0.5,r.left+r.width/2,r.top+r.height/2);
+    return setEntry(el.dataset.f,el.dataset.t,0.5); }
   const tr=el.querySelector(".feel-track"); if(!tr) return;
   const r=tr.getBoundingClientRect(); if(x<r.left-14||x>r.right+14) return;  // 點在名稱上不動作
-  setEntry(el.dataset.f,el.dataset.t,Math.max(0.05,Math.min(1,(x-r.left)/r.width)));
+  const v=Math.max(0.05,Math.min(1,(x-r.left)/r.width));
+  if(el.dataset.f==="mood") burst(el.dataset.t,v,x,r.top+r.height/2);
+  setEntry(el.dataset.f,el.dataset.t,v);
+}
+// 選好心情放開的瞬間，那個 emoji 像泡泡一樣冒出來：程度越高，數量越多、飄得越遠（高的時候整個畫面都是）
+function burst(t,v,x,y){
+  try{ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(e){}
+  const p=feelParts(t), sym=p.emo||p.name.slice(0,1); if(!sym) return;
+  const W=window.innerWidth, H=window.innerHeight, n=Math.round(3+v*v*34);
+  const spreadX=40+v*W*0.75, rise=70+v*H*0.95;
+  const layer=document.createElement("div"); layer.className="bubbles"; document.body.appendChild(layer);
+  const mix=Math.min(0.9,v*0.95); // 程度越高，起點越分散到整個畫面
+  for(let i=0;i<n;i++){
+    const b=document.createElement("span"); b.className="bubble"+(p.emo?"":" txt"); b.textContent=sym;
+    const x0=x+(Math.random()*W-x)*mix, y0=y+((0.25+Math.random()*0.8)*H-y)*mix;
+    const dx=(Math.random()*2-1)*spreadX*(1-mix*0.6), dy=-(rise*(0.35+Math.random()*0.65)), s=0.7+Math.random()*0.9*(0.5+v);
+    b.style.cssText=`left:${x0}px;top:${y0}px;--dx:${dx}px;--dy:${dy}px;--s:${s};--r:${(Math.random()*2-1)*25}deg;animation-delay:${Math.random()*220*(0.4+v)}ms;animation-duration:${1100+Math.random()*900+v*500}ms`;
+    layer.appendChild(b);
+  }
+  setTimeout(()=>layer.remove(),3400);
 }
 function startSlide(el,x){
   press=null;
@@ -973,7 +1009,8 @@ function paintSlide(){
   SL.nameEl.textContent=gone?(SL.isNew?"放開取消":"放開移除"):SL.name0;
 }
 function endSlide(){
-  const {f,t,v,isNew,el,card}=SL; SL=null;
+  const {f,t,v,isNew,el,card,thumb}=SL; SL=null;
+  if(f==="mood"&&v>DEL_AT){ const r=thumb.getBoundingClientRect(); burst(t,v,r.left+r.width/2,r.top+r.height/2); }
   el.classList.remove("active","lifted","removing");
   if(card) card.remove();
   if(isNew&&v<=DEL_AT){ render(); return; }

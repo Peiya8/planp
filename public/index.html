@@ -120,6 +120,8 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .ov-row .mid{flex:1;padding:10px 0;min-width:0}
 .ov-row .mid .t{display:block;font-size:15px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ring{flex:none;margin:10px 0}
+.ov-ring{position:relative;flex:none;display:flex}
+.ov-cut{position:absolute;left:0;right:0;top:calc(100% - 9px);text-align:center;font-size:10px;line-height:1;color:var(--label2);font-variant-numeric:tabular-nums}
 .ov-mood{width:28px;text-align:center;flex:none;white-space:nowrap}
 .ov-row.today .date b{color:var(--tint)}
 /* tabbar */
@@ -593,12 +595,13 @@ function renderOverview(){
     const day=getDay(s), p=phaseOf(s);
     const items=PERIODS.flatMap(([k])=>(day[k]||[]).filter(i=>!i.movedTo));
     const done=items.filter(i=>i.done).length;
+    const cut=PERIODS.reduce((n,[k])=>n+(day[k]||[]).filter(i=>i.movedTo).length,0);
     const first=items.map(i=>i.t).join("、")||"—";
     h+=`<button class="row ov-row ${s===t?"today":""}" style="width:100%;text-align:left" data-act="goto" data-d="${s}">
       <span class="date"><b>${d.getDate()}</b><span>週${DOW[d.getDay()]} ${p?`<span class="dot" style="background:${p.c};width:6px;height:6px"></span>`:""}</span></span>
       <span class="mid"><span class="t">${esc(first)}</span></span>
       <span class="ov-mood">${moodMark(topFeel(day))}</span>
-      ${ring(items.length?done/items.length:0, habits().length?habits().filter(([k])=>(day.habits||{})[k]).length/habits().length:null, s>t)}<span class="chev">›</span></button>`;
+      <span class="ov-ring">${ring(items.length?done/items.length:0, habits().length?habits().filter(([k])=>(day.habits||{})[k]).length/habits().length:null, s>t)}${cut?`<span class="ov-cut">-${cut}</span>`:""}</span><span class="chev">›</span></button>`;
     s=addDays(s,1);
   }
   h+="</div>";

@@ -17,7 +17,7 @@
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
   --sep:rgba(60,60,67,.18); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
-  --tint:#5C6700; --tint-soft:#CCD389; --on-tint:#FFFFFF; --habit:#FB9502; --red:#FF3B30; --green:#34C759;
+  --tint:#5C6700; --tint-soft:#CCD389; --on-tint:#FFFFFF; --habit:#B3BC5F; --red:#FF3B30; --green:#34C759;
   --bar:rgba(249,249,249,.86);
   --p-men:#C35230; --p-fol:#5C6700; --p-ovu:#FB9502; --p-lut:#CCD389;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
@@ -26,7 +26,7 @@
   :root{
     --bg:#000; --card:#1C1C1E; --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
     --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
-    --tint:#CCD389; --tint-soft:rgba(204,211,137,.22); --on-tint:#1E2600; --habit:#FB9502; --red:#FF453A; --green:#30D158;
+    --tint:#CCD389; --tint-soft:rgba(204,211,137,.22); --on-tint:#1E2600; --habit:#B3BC5F; --red:#FF453A; --green:#30D158;
     --bar:rgba(22,22,24,.86);
   }
 }
@@ -180,6 +180,8 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .drop-zone .empty{text-align:center}
 .dragging [data-carrygroup].drop-on{outline:2px dashed var(--tint);outline-offset:-2px}
 #dayBody{will-change:transform}
+/* 日記分頁的主色是 #C35230（包含從日記打開的面板、底部分頁的「日記」） */
+body.tab-diary{--tint:#C35230;--tint-soft:rgba(195,82,48,.16);--on-tint:#FFFFFF}
 .diary-read{padding:14px 16px;font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 /* lock screen */
 .lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
@@ -394,6 +396,7 @@ const app=document.getElementById("app");
 function isEditing(){ if(typeof SL!=="undefined"&&SL) return true; const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type!=="checkbox"))}
 function render(){
   if(S.dbState==="auth") return renderLock();
+  document.body.classList.toggle("tab-diary",S.tab==="diary");
   document.getElementById("tabbar").style.display="";
   renderTabbar();
   let h="";

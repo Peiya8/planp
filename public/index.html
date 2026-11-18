@@ -17,16 +17,16 @@
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
   --sep:rgba(60,60,67,.18); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
-  --tint:#A2D301; --tint-soft:rgba(162,211,1,.18); --on-tint:#1E2600; --habit:#9F5E19; --red:#FF3B30; --green:#34C759;
+  --tint:#5C6700; --tint-soft:#CCD389; --on-tint:#FFFFFF; --habit:#FB9502; --red:#FF3B30; --green:#34C759;
   --bar:rgba(249,249,249,.86);
-  --p-men:#FF6B6B; --p-fol:#34C759; --p-ovu:#F5B700; --p-lut:#AF7AE0;
+  --p-men:#C35230; --p-fol:#5C6700; --p-ovu:#FB9502; --p-lut:#CCD389;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#000; --card:#1C1C1E; --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
     --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
-    --tint:#A2D301; --tint-soft:rgba(162,211,1,.2); --on-tint:#1E2600; --habit:#B8732A; --red:#FF453A; --green:#30D158;
+    --tint:#CCD389; --tint-soft:rgba(204,211,137,.22); --on-tint:#1E2600; --habit:#FB9502; --red:#FF453A; --green:#30D158;
     --bar:rgba(22,22,24,.86);
   }
 }
@@ -112,12 +112,12 @@ input,textarea{font:inherit;color:inherit}
 textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;padding:14px 16px;font-size:17px;line-height:1.55;min-height:180px;display:block}
 .status{font-size:13px;color:var(--label2)}
 /* overview */
-.ov-row .date{width:62px;flex:none}
-.ov-row .date b{display:block;font-size:17px}
+.ov-row .date{width:62px;flex:none;padding:10px 0}
+.ov-row .date b{display:block;font-size:17px;line-height:1.2;margin-bottom:2px}
 .ov-row .date span{font-size:12px;color:var(--label2)}
 .ov-row .mid{flex:1;padding:10px 0;min-width:0}
 .ov-row .mid .t{display:block;font-size:15px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ring{flex:none}
+.ring{flex:none;margin:10px 0}
 .ov-mood{width:28px;text-align:center;flex:none;white-space:nowrap}
 .ov-row.today .date b{color:var(--tint)}
 /* tabbar */
@@ -407,7 +407,7 @@ function render(){
   if(S.ovJump){ S.ovJump=false; const el=S.tab==="over"&&!S.overDay&&!S.overPage&&document.querySelector(".ov-row.today");
     if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-window.innerHeight*0.35)); }
 }
-const phasePill=p=>p?`<span class="phase" style="background:color-mix(in srgb, ${p.c} 18%, transparent);color:${p.c}">${p.name} · 第${p.day}天</span>`:"";
+const phasePill=p=>p?`<span class="phase" style="background:color-mix(in srgb, ${p.c} 24%, transparent);color:color-mix(in srgb, ${p.c} 70%, var(--label))">${p.name} · 第${p.day}天</span>`:"";
 function header(title,extra){
   const p=phaseOf(S.sel), d=parse(S.sel);
   return `<div class="topbar">${S.sel!==todayStr()?`<button class="link" data-act="today">今天</button>`:""}<span class="status" data-status></span></div>

@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="計畫日記">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<title>計畫日記</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.18); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
+  --tint:#E06A4E; --tint-soft:rgba(224,106,78,.14); --red:#FF3B30; --green:#34C759;
+  --bar:rgba(249,249,249,.86);
+  --p-men:#FF6B6B; --p-fol:#34C759; --p-ovu:#F5B700; --p-lut:#AF7AE0;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#000; --card:#1C1C1E; --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
+    --tint:#FF8A6E; --tint-soft:rgba(255,138,110,.18); --red:#FF453A; --green:#30D158;
+    --bar:rgba(22,22,24,.86);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--label);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  font-size:17px;line-height:1.3;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+#app{min-height:100vh;padding-top:calc(var(--safe-t) + 8px);padding-bottom:calc(var(--safe-b) + 96px)}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:6px 16px 0;min-height:36px}
+.link{color:var(--tint);font-size:17px}
+.link:disabled{opacity:.35}
+.title{padding:2px 16px 0;font-size:34px;font-weight:700;letter-spacing:.3px}
+.subtitle{padding:2px 16px 10px;color:var(--label2);font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.phase{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,1fr);padding:4px 10px 12px;touch-action:pan-y}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wd .dow{font-size:11px;font-weight:600;color:var(--label2)}
+.wd .num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:500;transition:background .15s}
+.wd.today .num{color:var(--tint);font-weight:700}
+.wd.sel .num{background:var(--label);color:var(--bg);font-weight:700}
+.wd.today.sel .num{background:var(--tint);color:#fff}
+.wd .pd{width:5px;height:5px;border-radius:50%;opacity:.85}
+/* sections */
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:18px 32px 7px;font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.2px}
+.sec-h b{font-weight:600;color:var(--label);font-size:15px;text-transform:none;letter-spacing:0}
+.sec-f{padding:7px 32px 0;font-size:13px;color:var(--label2);line-height:1.4}
+.group{margin:0 16px;background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:52px;border-top:.5px solid var(--sep)}
+.row.plain+.row.plain::before{left:16px}
+.row .txt{flex:1;padding:12px 0;font-size:17px;word-break:break-word}
+.row .txt.done{color:var(--label3);text-decoration:line-through}
+.row .meta{font-size:13px;color:var(--label2)}
+.chev{color:var(--label3);font-size:20px;line-height:1}
+.check{width:24px;height:24px;border-radius:50%;border:1.6px solid var(--label3);flex:none;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.check.on{background:var(--tint);border-color:var(--tint)}
+.check svg{opacity:0;transition:opacity .15s}
+.check.on svg{opacity:1}
+.add{color:var(--tint);text-align:left}
+.add .plus{width:24px;height:24px;border-radius:50%;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500;flex:none}
+.row input.inl{flex:1;border:0;outline:0;background:transparent;padding:12px 0;font-size:17px}
+.limit{color:var(--label3);font-size:15px;padding:12px 0}
+.carry .bullet{width:24px;display:flex;justify-content:center;color:var(--tint);font-size:18px;flex:none}
+.pill{font-size:12px;color:var(--label2);background:var(--fill);border-radius:6px;padding:2px 6px;margin-left:6px;white-space:nowrap}
+.btn-s{color:var(--tint);font-size:15px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--tint-soft);flex:none}
+.moved{color:var(--label3)}
+/* switch */
+.sw{width:51px;height:31px;border-radius:999px;background:var(--fill2);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .2s}
+.sw.on{background:var(--green)}
+.sw.on::after{transform:translateX(20px)}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.chip{padding:8px 13px;border-radius:999px;background:var(--fill);font-size:15px;transition:all .15s}
+.feel-row{display:flex;align-items:center;gap:6px;padding:0 16px;min-height:54px;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .15s}
+.feel-row+.feel-row::before{content:"";position:absolute;top:0;right:0;left:16px;border-top:.5px solid var(--sep)}
+.feel-row.active{background:var(--fill)}
+.feel-name{width:72px;flex:none;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.removing .feel-name,.removing .slcard-name{color:var(--red)}
+.feel-track{flex:1;height:6px;border-radius:3px;background:var(--fill2);position:relative;margin:0 16px 0 14px}
+.feel-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--tint)}
+.feel-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;transition:transform .18s cubic-bezier(.2,.9,.3,1.3),opacity .15s;will-change:left}
+.feel-thumb.txt{font-size:13px;font-weight:600;width:28px;height:28px;border-radius:50%;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center}
+.active .feel-thumb{transform:translate(-50%,-50%) scale(1.3)}
+.removing .feel-thumb{opacity:.35}
+.feel-row.ro .feel-thumb{font-size:22px}
+.chip[data-slide]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s cubic-bezier(.2,.9,.3,1.3)}
+.chip.lifted{transform:scale(1.12);background:var(--tint-soft)}
+.slcard{position:fixed;left:16px;right:16px;background:var(--card);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:14px 18px 24px;z-index:30}
+.slcard-name{font-size:13px;color:var(--label2);margin-bottom:18px;text-align:center}
+.slcard .feel-track{margin:0 10px}
+.chip.addtag{background:transparent;border:1px dashed var(--label3);color:var(--label2);padding:0;width:44px;height:34px;display:inline-flex;align-items:center;justify-content:center}
+.chip.on{background:var(--tint);color:#fff;font-weight:600}
+.times{display:flex;gap:10px;align-items:center;padding:10px 16px}
+.times label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--label2)}
+.times input{border:0;border-radius:8px;background:var(--fill);padding:8px 10px;font-size:17px;color:var(--label);width:100%;-webkit-appearance:none;min-height:38px}
+textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;padding:14px 16px;font-size:17px;line-height:1.55;min-height:180px;display:block}
+.status{font-size:13px;color:var(--label2)}
+/* overview */
+.ov-row .date{width:62px;flex:none}
+.ov-row .date b{display:block;font-size:17px}
+.ov-row .date span{font-size:12px;color:var(--label2)}
+.ov-row .mid{flex:1;padding:10px 0;min-width:0}
+.ov-row .mid .t{display:block;font-size:15px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ring{flex:none}
+.ov-mood{width:28px;text-align:center;flex:none;white-space:nowrap}
+.ov-row.today .date b{color:var(--tint)}
+/* tabbar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:7px 0 calc(var(--safe-b) + 4px);
+  background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);z-index:10}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--label2);width:90px}
+.tab.on{color:var(--tint)}
+.tab svg{width:26px;height:26px}
+/* sheet */
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .25s;z-index:20}
+.backdrop.show{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:14px 14px 0 0;z-index:21;
+  transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.25,1);padding-bottom:calc(var(--safe-b) + 18px);max-height:88vh;overflow:auto}
+.sheet.show{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--label3);margin:7px auto 4px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 4px}
+.sheet-h h3{margin:0;font-size:17px;font-weight:600}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:12px 16px}
+.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px;font-weight:500}
+.seg button.on{background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.datechips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 4px;scrollbar-width:none}
+.datechips::-webkit-scrollbar{display:none}
+.dchip{flex:none;display:flex;flex-direction:column;align-items:center;padding:8px 11px;border-radius:12px;background:var(--card);min-width:54px}
+.dchip span{font-size:11px;color:var(--label2)}
+.dchip b{font-size:17px}
+.dchip.on{background:var(--tint);color:#fff}
+.dchip.on span{color:rgba(255,255,255,.85)}
+.bigbtn{display:block;width:calc(100% - 32px);margin:14px 16px 0;padding:14px;border-radius:12px;background:var(--tint);color:#fff;font-weight:600;font-size:17px}
+.bigbtn.ghost{background:var(--card);color:var(--tint)}
+.bigbtn.danger{background:var(--card);color:var(--red)}
+.sheet .field{margin:8px 16px 0;background:var(--card);border-radius:12px}
+.sheet .field input{width:100%;border:0;outline:0;background:transparent;padding:13px 16px;font-size:17px}
+.note{margin:10px 16px 0;font-size:13px;color:var(--label2);line-height:1.45}
+.codebox{margin:10px 16px 0;padding:12px 14px;background:var(--card);border-radius:10px;font-size:15px;user-select:all;-webkit-user-select:all}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 92px);transform:translate(-50%,20px);background:rgba(30,30,30,.92);color:#fff;
+  padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:all .25s;z-index:40;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.banner{margin:6px 16px 0;padding:12px 14px;border-radius:12px;background:var(--tint-soft);font-size:14px;line-height:1.45}
+.empty{padding:14px 16px;color:var(--label3);font-size:15px}
+.spacer{height:8px}
+.title .rel{font-size:15px;font-weight:600;color:var(--tint);margin-left:10px;vertical-align:middle}
+.drop-days{flex:none;font-size:13px;text-align:right;max-width:96px}
+.drop-days.long{color:var(--tint)}
+.icon-btn{display:flex;align-items:center;margin-right:12px}
+.set-in{flex:1;border:0;outline:0;background:transparent;padding:12px 0;font-size:17px;min-width:0;color:var(--label)}
+.set-in.small{flex:none;width:auto;text-align:right;background:var(--fill);border-radius:8px;padding:6px 10px;-webkit-appearance:none;max-width:160px}
+.proj-chips{padding:4px 16px 0}
+.diary-read{padding:14px 16px;font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+/* lock screen */
+.lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
+.lock .emo{font-size:52px;text-align:center}
+.lock h1{margin:10px 0 4px;text-align:center;font-size:28px;font-weight:700}
+.lock p{margin:0 32px 18px;text-align:center;color:var(--label2);font-size:15px;line-height:1.45}
+.lock .err{color:var(--red);font-size:14px;text-align:center;margin-top:10px;min-height:18px}
+.lock .field{margin:0 16px;background:var(--card);border-radius:12px}
+.lock .field input{width:100%;border:0;outline:0;background:transparent;padding:14px 16px;font-size:17px}
+textarea.summary{display:block;width:calc(100% - 32px);margin:10px 16px 0;height:40vh;border:0;border-radius:10px;background:var(--card);padding:12px 14px;font-size:14px;line-height:1.5;resize:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabbar" id="tabbar"></nav>
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+const PERIODS=[["am","上午"],["pm","下午"],["ev","晚上"]];
+const MOODS=["😊 好","😐 普通","😣 低落","🥰 充滿感恩"];
+const BODIES=["💪 有精神","🙂 普通","😮‍💨 累","🤕 不舒服"];
+const SLEEPQ=["😴 睡飽","🙂 還行","🥱 睡不夠","🌀 早醒睡不回去","😵 太晚睡"];
+const DOW=["日","一","二","三","四","五","六"];
+// 個人設定都存在雲端 settings（設定頁可改），這裡是沒設定時的預設值
+const DEFAULTS={appName:"計畫日記",maxPer:3,
+  habits:[{k:"sleep",label:"早睡",sub:""},{k:"move",label:"運動",sub:""},{k:"read",label:"閱讀",sub:""}],
+  cycle:{on:false,start:"",len:28},projects:[],moodTags:[],bodyTags:[]};
+const PULL_MS=60000;
+
+const clone=o=>JSON.parse(JSON.stringify(o));
+// ---------- date utils ----------
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const todayStr=()=>ymd(new Date());
+const md=s=>{const d=parse(s);return (d.getMonth()+1)+"/"+d.getDate()};
+// 生理週期：設定頁開啟並填了起始日才會顯示；沒開就回傳 null
+function phaseOf(s){
+  const cy=S.settings.cycle||{}; if(!cy.on||!/^\d{4}-\d{2}-\d{2}$/.test(cy.start||"")) return null;
+  const len=Math.max(15,Math.min(60,+cy.len||28));
+  const diff=Math.round((parse(s)-parse(cy.start))/864e5);
+  const day=((diff%len)+len)%len+1;
+  if(day<=5) return {k:"men",name:"月經期",day,c:"var(--p-men)",tip:"休息、回顧，做最低版本就好"};
+  if(day<=12) return {k:"fol",name:"濾泡期",day,c:"var(--p-fol)",tip:"精力回升，適合開新計畫、學新東西"};
+  if(day<=16) return {k:"ovu",name:"排卵期",day,c:"var(--p-ovu)",tip:"表達力最好：錄音、拍攝、社交"};
+  return {k:"lut",name:"黃體期",day,c:"var(--p-lut)",tip:"適合細節、整理、收尾；早點睡"};
+}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid=()=>Math.random().toString(36).slice(2,9);
+
+// ---------- state ----------
+const S={tab:"plan",sel:todayStr(),days:{},dbState:"loading",adding:null,saving:0,lastErr:null,passcode:"",lockErr:"",overDay:null,overPage:null,overScroll:0};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+{const t=ls.get("tab");if(t)S.tab=t;}
+S.passcode=ls.get("passcode")||"";
+// 本機測試站不用通行碼（伺服器那邊也只在 localhost 放行）
+const IS_LOCAL=location.hostname==="localhost"||location.hostname==="127.0.0.1";
+if(IS_LOCAL) S.passcode="local-dev";
+// 上次看到的資料（讓 App 一打開就有內容、離線也看得到）
+try{const c=JSON.parse(ls.get("cache_days")||"null");if(c&&typeof c==="object")S.days=c;}catch(e){}
+// 設定（自訂的心情／身體標籤）
+function normSettings(o){const x=Object.assign(clone(DEFAULTS),o&&typeof o==="object"?o:{});
+  if(!Array.isArray(x.habits)) x.habits=clone(DEFAULTS.habits);
+  if(!Array.isArray(x.projects)) x.projects=[];
+  x.cycle=Object.assign({on:false,start:"",len:28},x.cycle||{});
+  x.maxPer=Math.max(1,Math.min(9,+x.maxPer||3)); return x;}
+S.settings=normSettings(null);
+try{const c=JSON.parse(ls.get("cache_settings")||"null");if(c&&typeof c==="object")S.settings=normSettings(c);}catch(e){}
+const habits=()=>S.settings.habits.map(h=>[h.k,h.label,h.sub||""]);
+const maxPer=()=>S.settings.maxPer;
+function applyTitle(){const n=S.settings.appName||DEFAULTS.appName; document.title=n;
+  const m=document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(m) m.content=n;}
+applyTitle();
+S.ovProj=ls.get("ovProj")||"all";
+S.ovJump=S.tab==="over"; // 打開總覽時，捲到今天附近
+try{history.scrollRestoration="manual";}catch(e){}
+let settingsUnsaved=ls.get("unsaved_settings")==="1";
+function blank(date){return {date,am:[],pm:[],ev:[],habits:{},mood:null,body:null,sleepAt:"",wakeAt:"",sleepQ:null,diary:""}}
+function getDay(date){const d=S.days[date];return d?Object.assign(blank(date),d):blank(date)}
+
+// ---------- persistence ----------
+const pendingBody={}, busy={};
+// 沒存成功的（離線等），留著之後自動補存；關掉 App 也不會不見
+let failed={}; try{failed=JSON.parse(ls.get("unsaved")||"{}")||{};}catch(e){failed={};}
+const saveFailed=()=>ls.set("unsaved",JSON.stringify(failed));
+const saveCache=()=>ls.set("cache_days",JSON.stringify(S.days));
+function mutate(date,fn,{rerender=true}={}){
+  const d=clone(getDay(date)); fn(d); d.updatedAt=Date.now();
+  S.days[date]=d; saveCache(); if(rerender) render(); queueWrite(date,d);
+}
+function queueWrite(date,body){
+  pendingBody[date]=body;
+  if(failed[date]){delete failed[date];saveFailed();}
+  if(!busy[date]) flush(date);
+  setSaving();
+}
+
+// ---------- API ----------
+class ApiError extends Error{constructor(code){super(code);this.code=code;}}
+async function api(method,path,body){
+  if(!S.passcode) throw new ApiError("auth");
+  let r;
+  try{
+    r=await fetch(path,{method,headers:{"Authorization":"Bearer "+S.passcode,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+  }catch(e){throw new ApiError("offline");}
+  if(r.status===401) throw new ApiError("auth");
+  if(!r.ok) throw new ApiError("http_"+r.status);
+  return r.json();
+}
+const putDay=(date,body)=>api("PUT","/api/days/"+encodeURIComponent(date),body);
+
+async function flush(date){
+  busy[date]=true; setSaving();
+  while(pendingBody[date]){
+    const body=pendingBody[date]; delete pendingBody[date];
+    try{ await putDay(date,body); }
+    catch(e){
+      let err=e;
+      if(err.code!=="auth"){ await new Promise(r=>setTimeout(r,600+Math.random()*600));
+        try{await putDay(date,body);err=null;}catch(e2){err=e2;} }
+      if(err){
+        if(!pendingBody[date]){failed[date]=body;saveFailed();}
+        S.lastErr=err.code;
+        if(err.code==="auth"){busy[date]=false;return lock("通行碼好像換了，請重新輸入");}
+        toast(errText(err.code));
+        if(!pendingBody[date]) break;
+      }
+    }
+  }
+  busy[date]=false;
+  if(!Object.keys(failed).length) S.lastErr=null;
+  setSaving();
+}
+async function saveSettings(){
+  S.settings.updatedAt=Date.now(); ls.set("cache_settings",JSON.stringify(S.settings));
+  settingsUnsaved=true; ls.set("unsaved_settings","1"); setSaving();
+  try{ await api("PUT","/api/settings",S.settings); settingsUnsaved=false; ls.del("unsaved_settings"); }
+  catch(e){ if(e.code==="auth") return lock("通行碼好像換了，請重新輸入"); toast(errText(e.code)); }
+  setSaving();
+}
+function retryFailed(){
+  if(settingsUnsaved) saveSettings();
+  Object.keys(failed).forEach(date=>{ if(!pendingBody[date]&&!busy[date]){ pendingBody[date]=failed[date]; delete failed[date]; flush(date);} });
+  saveFailed();
+}
+function errText(c){
+  if(c==="offline") return "沒有網路，連上後會自動補存";
+  if(c==="auth") return "通行碼不對";
+  return "儲存失敗，稍後會自動再試";
+}
+
+// ---------- 從雲端拉資料（多裝置同步） ----------
+let pulling=false;
+const hasLocalWork=()=>!!diaryTimer||Object.keys(pendingBody).length>0||Object.values(busy).some(Boolean);
+async function pull(){
+  if(pulling||!S.passcode) return;
+  if(isEditing()||hasLocalWork()) return;   // 正在打字或還有沒送出的，先不要覆蓋
+  pulling=true;
+  try{
+    const [list,settings]=await Promise.all([api("GET","/api/days"),api("GET","/api/settings").catch(e=>{if(e.code==="auth")throw e;return null;})]);
+    if(settings&&!settingsUnsaved){S.settings=normSettings(settings);ls.set("cache_settings",JSON.stringify(S.settings));applyTitle();}
+    if(isEditing()||hasLocalWork()) return;  // 等待期間開始打字了 → 這次不套用
+    const next={};
+    (Array.isArray(list)?list:[]).forEach(d=>{ if(d&&d.date) next[d.date]=d; });
+    Object.keys(failed).forEach(date=>{ next[date]=failed[date]; }); // 還沒補存成功的，以本機為準
+    S.days=next; saveCache();
+    const was=S.dbState; S.dbState="ok"; S.lockErr="";
+    if(!sheetCtx) render(); else if(was!=="ok") setSaving();
+    if(Object.keys(failed).length) retryFailed();
+  }catch(e){
+    if(e.code==="auth") return lock(S.dbState==="loading"||S.dbState==="auth"?"通行碼不對，再試一次":"通行碼好像換了，請重新輸入");
+    S.pullErr=e.code;
+    if(S.dbState!=="ok"){S.dbState="none";if(!isEditing()&&!sheetCtx)render();}
+  }finally{pulling=false;}
+}
+function lock(msg){
+  S.passcode=""; ls.del("passcode"); S.dbState="auth"; S.lockErr=msg||""; closeSheet(); render();
+}
+function setSaving(){
+  const n=Object.keys(busy).filter(k=>busy[k]).length+(diaryTimer?1:0);
+  document.querySelectorAll("[data-status]").forEach(el=>{
+    el.textContent=n?"儲存中…":((S.lastErr||Object.keys(failed).length||settingsUnsaved)?"⚠︎ 未儲存":(S.dbState==="ok"?"已同步 ✓":""));
+  });
+}
+
+// ---------- carry over ----------
+// 還沒勾、也還沒排走／放掉的事，會一直順延，直到使用者「排入」或「放掉」。
+// 只出現在「今天」和「明天」的計畫頁；某天的事要到那天 21:00 之後才算沒做完。
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+function carried(date){
+  const t=todayStr();
+  if(date!==t&&date!==addDays(t,1)) return [];
+  const out=[];
+  Object.keys(S.days).sort().forEach(src=>{
+    if(src>=date) return;
+    if(Date.now()<parse(src).getTime()+21*3600e3) return;
+    const p=getDay(src);
+    PERIODS.forEach(([k,label])=>(p[k]||[]).forEach(it=>{ if(!it.done&&!it.movedTo)
+      out.push({from:src,per:k,perLabel:label,id:it.id,t:it.t,origin:it.origin||it.from||src}); }));
+  });
+  return out;
+}
+
+// ---------- render ----------
+const app=document.getElementById("app");
+function isEditing(){ if(typeof SL!=="undefined"&&SL) return true; const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type!=="checkbox"))}
+function render(){
+  if(S.dbState==="auth") return renderLock();
+  document.getElementById("tabbar").style.display="";
+  renderTabbar();
+  let h="";
+  if(S.tab==="plan") h=renderPlan();
+  else if(S.tab==="diary") h=renderDiary();
+  else h=S.overPage==="dropped"?renderDropped():S.overPage==="settings"?renderSettings():(S.overDay?renderDayDetail(S.overDay):renderOverview());
+  app.innerHTML=h;
+  setSaving();
+  if(S.adding){const el=document.getElementById("addinput"); if(el) el.focus();}
+  if(S.tab==="diary") autoGrow();
+  if(S.ovJump){ S.ovJump=false; const el=S.tab==="over"&&!S.overDay&&!S.overPage&&document.querySelector(".ov-row.today");
+    if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-window.innerHeight*0.35)); }
+}
+const phasePill=p=>p?`<span class="phase" style="background:color-mix(in srgb, ${p.c} 18%, transparent);color:${p.c}">${p.name} · 第${p.day}天</span>`:"";
+function header(title,extra){
+  const p=phaseOf(S.sel), d=parse(S.sel);
+  return `<div class="topbar">${S.sel!==todayStr()?`<button class="link" data-act="today">今天</button>`:""}<span class="status" data-status></span></div>
+  <div class="title">${title}</div>
+  <div class="subtitle">${d.getMonth()+1}月${d.getDate()}日 星期${DOW[d.getDay()]}
+   ${phasePill(p)}${extra||""}</div>
+  ${weekStrip()}${banner()}`;
+}
+function banner(){
+  if(S.dbState==="none") return S.pullErr==="offline"
+    ? `<div class="banner">⚠︎ 現在連不上網路，看到的是上次的資料。可以照常記錄，連上後會自動補存。</div>`
+    : `<div class="banner">⚠︎ 伺服器暫時沒有回應，看到的是上次的資料。可以照常記錄，之後會自動補存。</div>`;
+  if(S.dbState==="slow") return `<div class="banner">資料還在載入中，網路可能比較慢…</div>`;
+  return "";
+}
+function renderLock(){
+  document.getElementById("tabbar").style.display="none";
+  const old=document.getElementById("lockform");
+  if(old){ old.querySelector(".err").textContent=S.lockErr||""; return; } // 不要清掉正在輸入的通行碼
+  app.innerHTML=`<form class="lock" id="lockform" autocomplete="on">
+    <h1>${esc(S.settings.appName)}</h1>
+    <p>輸入通行碼就能打開。<br>這台裝置只需要輸入一次。</p>
+    <div class="field"><input id="passin" type="password" inputmode="text" autocomplete="current-password" placeholder="通行碼" enterkeyhint="go"></div>
+    <button class="bigbtn" type="submit">打開</button>
+    <div class="err">${esc(S.lockErr)}</div></form>`;
+  const f=document.getElementById("lockform");
+  f.addEventListener("submit",e=>{e.preventDefault();const v=document.getElementById("passin").value.trim();if(!v)return;
+    S.passcode=v; ls.set("passcode",v); S.lockErr=""; S.dbState="loading"; document.getElementById("passin").blur(); render(); pull();});
+}
+function weekStrip(){
+  const sel=parse(S.sel); const start=new Date(sel); start.setDate(sel.getDate()-((sel.getDay()+6)%7)); // Monday
+  const t=todayStr(); let h=`<div class="week" id="week">`;
+  for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);const p=phaseOf(s);
+    h+=`<button class="wd ${s===S.sel?"sel":""} ${s===t?"today":""}" data-act="pick" data-d="${s}">
+      <span class="dow">${DOW[d.getDay()]}</span><span class="num">${d.getDate()}</span><span class="pd" style="background:${p?p.c:"transparent"}"></span></button>`;}
+  return h+"</div>";
+}
+// 加號用線條畫，字型裡的「+」不會在圓圈正中間
+const plusSvg=(n,c,w)=>`<svg width="${n}" height="${n}" viewBox="0 0 12 12" style="display:block"><path d="M6 1v10M1 6h10" stroke="${c}" stroke-width="${w*12/n}" stroke-linecap="round"/></svg>`;
+const checkSvg=`<svg width="13" height="10" viewBox="0 0 13 10"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function renderPlan(){
+  const day=getDay(S.sel); const t=todayStr();
+  const title=S.sel===t?"今天":(S.sel===addDays(t,1)?"明天":(S.sel===addDays(t,-1)?"昨天":"計畫"));
+  let h=header(title);
+  // carried
+  const cs=carried(S.sel);
+  if(cs.length){
+    h+=`<div class="sec-h"><b>順延</b><span>${cs.length} 件還沒決定</span></div><div class="group">`;
+    cs.forEach(c=>{h+=`<div class="row plain carry"><span class="bullet">•</span><span class="txt">${esc(c.t)}<span class="pill">${md(c.origin)} ${c.perLabel}</span></span>
+      <button class="btn-s" data-act="sched" data-from="${c.from}" data-per="${c.per}" data-id="${c.id}">排入</button></div>`});
+    h+=`</div><div class="sec-f">排到後面某天，或選「放掉」。放掉也是一種完成。</div>`;
+  }
+  PERIODS.forEach(([k,label])=>{
+    const items=day[k]||[]; const active=items.filter(i=>!i.movedTo);
+    h+=`<div class="sec-h"><b>${label}</b><span>${active.filter(i=>i.done).length}/${active.length||0}</span></div><div class="group">`;
+    items.forEach(it=>{
+      if(it.movedTo){h+=`<div class="row"><span class="check" style="border-style:dashed"></span><span class="txt moved">${esc(it.t)}<span class="pill">${it.movedTo==="dropped"?"已放掉":"→ "+md(it.movedTo)}</span></span></div>`;return;}
+      h+=`<div class="row"><button class="check ${it.done?"on":""}" data-act="toggle" data-per="${k}" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
+        <span class="txt ${it.done?"done":""}" data-act="edit" data-per="${k}" data-id="${it.id}">${esc(it.t)}</span></div>`;
+    });
+    if(S.adding===k){
+      h+=`<div class="row"><span class="check"></span><input class="inl" id="addinput" data-per="${k}" placeholder="新增事項" enterkeyhint="done" autocomplete="off"></div>`;
+    } else if(active.length<maxPer()){
+      h+=`<button class="row add" style="width:100%" data-act="add" data-per="${k}"><span class="plus">${plusSvg(12,"#fff",2.2)}</span><span class="txt" style="color:var(--tint)">新增事項</span></button>`;
+    } else {
+      h+=`<div class="row"><span class="check" style="opacity:0"></span><span class="limit">已排滿 ${maxPer()} 件，剛剛好</span></div>`;
+    }
+    h+=`</div>`;
+  });
+  h+=`<div class="sec-h"><b>習慣</b></div><div class="group">`;
+  habits().forEach(([k,label,sub])=>{const on=!!(day.habits||{})[k];
+    h+=`<div class="row plain"><span class="txt">${esc(label)}${sub?`<div class="meta">${esc(sub)}</div>`:""}</span><button class="sw ${on?"on":""}" data-act="habit" data-k="${k}" aria-label="${esc(label)}"></button></div>`;});
+  if(!habits().length) h+=`<div class="empty">還沒有習慣，可以在總覽 → 設定新增</div>`;
+  h+=`</div>${phaseOf(S.sel)?`<div class="sec-f">${phaseOf(S.sel).name}：${phaseOf(S.sel).tip}</div>`:""}`;
+  return h;
+}
+// ---------- 心情／身體（多選，每個有程度 0~1） ----------
+const FEEL={mood:{label:"心情",opts:MOODS,tagKey:"moodTags"},body:{label:"身體",opts:BODIES,tagKey:"bodyTags"}};
+function entries(day,f){const m=day&&day[f]; if(!m) return [];
+  if(typeof m==="string") return [{t:m,v:0.5}];
+  return Array.isArray(m)?m.filter(x=>x&&x.t).map(x=>({t:String(x.t),v:typeof x.v==="number"?x.v:0.5})):[];}
+function feelOpts(f){return [...FEEL[f].opts,...(S.settings[FEEL[f].tagKey]||[])];}
+function feelParts(t){const i=t.indexOf(" "),first=i>0?t.slice(0,i):t;
+  return /\p{Extended_Pictographic}/u.test(first)?{emo:first,name:i>0?t.slice(i+1):""}:{emo:"",name:t};}
+function thumbHTML(t){const p=feelParts(t);return p.emo?`<span class="feel-thumb">${esc(p.emo)}</span>`:`<span class="feel-thumb txt">${esc(p.name.slice(0,1))}</span>`;}
+function feelRow(f,e,interactive){const p=feelParts(e.t),pct=Math.round(Math.max(0,Math.min(1,e.v))*100);
+  return `<div class="feel-row${interactive?"":" ro"}" ${interactive?`data-slide data-f="${f}" data-t="${esc(e.t)}"`:""}>
+    <span class="feel-name">${esc(p.name||p.emo)}</span>
+    <div class="feel-track"><div class="feel-fill" style="width:${pct}%"></div>${thumbHTML(e.t).replace('class="feel-thumb','style="left:'+pct+'%" class="feel-thumb')}</div></div>`;}
+const DEL_AT=0.02; // 拉到這個值以下（含拉出最左邊）就當作當天沒有這個感受
+function setEntry(f,t,v){
+  mutate(S.sel,d=>{const arr=entries(d,f); const i=arr.findIndex(x=>x.t===t);
+    if(v<=DEL_AT){ if(i>=0) arr.splice(i,1); }
+    else { const e={t,v:Math.round(Math.min(1,v)*100)/100}; if(i>=0) arr[i]=e; else arr.push(e); }
+    d[f]=arr.length?arr:null;});
+}
+function feelField(d,f){
+  const arr=entries(d,f);
+  let h=`<div class="sec-h"><b>${FEEL[f].label}</b>${arr.length?`<span>長按拖曳調整</span>`:""}</div><div class="group">`;
+  if(arr.length){
+    h+=arr.map(e=>feelRow(f,e,true)).join("");
+    h+=`<div class="chips" style="padding-top:8px"><button class="chip addtag" data-act="feelAdd" data-f="${f}" aria-label="新增">${plusSvg(14,"currentColor",1.8)}</button></div>`;
+  } else {
+    h+=`<div class="chips">${feelOpts(f).map(o=>`<button class="chip" data-slide data-new data-f="${f}" data-t="${esc(o)}">${esc(o)}</button>`).join("")}
+      <button class="chip addtag" data-act="feelAdd" data-f="${f}" aria-label="新增">${plusSvg(14,"currentColor",1.8)}</button></div>`;
+  }
+  return h+`</div>`;
+}
+function chips(field,opts,cur,tagKey){
+  const all=[...opts]; if(cur&&!all.includes(cur)) all.push(cur); // 已刪掉的標籤，選過的那天還是看得到
+  return `<div class="chips">${all.map(o=>`<button class="chip ${cur===o?"on":""}" data-act="chip" data-f="${field}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}${
+    tagKey?`<button class="chip addtag" data-act="tags" data-f="${field}" data-k="${tagKey}">＋ 自訂</button>`:""}</div>`}
+function renderDiary(){
+  const d=getDay(S.sel);
+  let h=header("日記");
+  h+=feelField(d,"mood")+feelField(d,"body");
+  h+=`<div class="sec-f">點一下選取；長按可以拖曳調整程度，往左拉到底就是今天沒有這個感受。</div>`;
+  h+=`<div class="sec-h"><b>睡眠</b><span>昨晚 → 今早</span></div><div class="group">
+    <div class="times"><label>入睡<input type="time" data-f="sleepAt" value="${esc(d.sleepAt||"")}"></label>
+    <label>起床<input type="time" data-f="wakeAt" value="${esc(d.wakeAt||"")}"></label></div>
+    ${chips("sleepQ",SLEEPQ,d.sleepQ)}</div>`;
+  h+=`<div class="sec-h"><b>日記</b><span data-status></span></div><div class="group">
+    <textarea class="diary" id="diary" placeholder="今天發生了什麼？一句話也可以。">${esc(d.diary||"")}</textarea></div>
+    <div class="sec-f">自動儲存。跟計畫不一樣不是失敗，是資料。</div>`;
+  return h;
+}
+function moodMark(m){ if(!m) return "";
+  if(typeof m!=="string"){ const arr=entries({m},"m").sort((a,b)=>b.v-a.v); if(!arr.length) return ""; m=arr[0].t; }
+  const first=m.split(" ")[0];
+  return /\p{Extended_Pictographic}/u.test(first)?`<span style="font-size:18px">${esc(first)}</span>`:`<span style="font-size:11px;color:var(--label2)">${esc(m.slice(0,2))}</span>`; }
+// 還沒到的日子、或一件都還沒完成：只畫灰色底圈（不要有橘色小點）
+function ring(pct,future){const r=11,c=2*Math.PI*r;return `<svg class="ring" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="3"/>
+  ${future||pct<=0?"":`<circle cx="14" cy="14" r="${r}" fill="none" stroke="var(--tint)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c*pct} ${c}" transform="rotate(-90 14 14)"/>`}</svg>`}
+const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
+function curProject(){return S.ovProj!=="all"&&S.settings.projects.find(p=>p.id===S.ovProj)||null;}
+function renderOverview(){
+  const t=todayStr(), proj=curProject();
+  let h=`<div class="topbar"><button class="link icon-btn" data-act="openSettings" aria-label="設定">${gearSvg}</button><span class="status" data-status style="margin-right:auto"></span><button class="link" data-act="summary">複製本週摘要</button></div><div class="title">總覽</div>
+   <div class="subtitle">${proj?`${esc(proj.name)} · ${md(proj.start)} – ${md(proj.end)}`:esc(S.settings.appName)}</div>${banner()}`;
+  if(S.settings.projects.length){
+    h+=`<div class="chips proj-chips"><button class="chip ${proj?"":"on"}" data-act="ovProj" data-id="all">全部</button>${
+      S.settings.projects.map(p=>`<button class="chip ${proj&&proj.id===p.id?"on":""}" data-act="ovProj" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`;
+  }
+  const dn=droppedList().length;
+  h+=`<div class="spacer"></div><div class="group"><button class="row plain" style="width:100%;text-align:left" data-act="openDropped">
+    <span class="txt">放掉的事<div class="meta">回顧你選擇放下的事</div></span><span class="meta" style="font-size:15px">${dn} 件</span><span class="chev">›</span></button></div>`;
+  // 專案：只看那段期間；全部：從最早的紀錄（至少四週前）到兩週後，一直延續下去
+  let start,end;
+  if(proj){ start=proj.start; end=proj.end; }
+  else { const keys=Object.keys(S.days).sort(); let first=addDays(t,-28); if(keys[0]&&keys[0]<first) first=keys[0];
+    start=mondayOf(first); end=addDays(mondayOf(addDays(t,14)),6); }
+  let s=start, week=null;
+  while(s<=end){
+    const d=parse(s); const mon=mondayOf(s);
+    if(mon!==week){ if(week) h+="</div>"; week=mon;
+      h+=`<div class="sec-h"><b>${proj?`${md(mon)} 第 ${Math.floor(daysBetween(mondayOf(start),mon)/7)+1} 週`:`${md(mon)} – ${md(addDays(mon,6))}`}</b></div><div class="group">`; }
+    const day=getDay(s), p=phaseOf(s);
+    const items=PERIODS.flatMap(([k])=>(day[k]||[]).filter(i=>!i.movedTo));
+    const done=items.filter(i=>i.done).length;
+    const first=items.map(i=>i.t).join("、")||"—";
+    h+=`<button class="row ov-row ${s===t?"today":""}" style="width:100%;text-align:left" data-act="goto" data-d="${s}">
+      <span class="date"><b>${d.getDate()}</b><span>週${DOW[d.getDay()]} ${p?`<span class="dot" style="background:${p.c};width:6px;height:6px"></span>`:""}</span></span>
+      <span class="mid"><span class="t">${esc(first)}</span></span>
+      <span class="ov-mood">${moodMark(day.mood)}</span>
+      ${items.length?ring(done/items.length,s>t):'<span style="width:28px"></span>'}<span class="chev">›</span></button>`;
+    s=addDays(s,1);
+  }
+  h+="</div>";
+  return h;
+}
+// ---------- 總覽 → 設定 ----------
+const gearSvg=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+function renderSettings(){
+  const st=S.settings, cy=st.cycle;
+  let h=`<div class="topbar" style="justify-content:space-between"><button class="link" data-act="overBack">‹ 總覽</button><span class="status" data-status></span></div>
+    <div class="title">設定</div><div class="subtitle">存在你的雲端，手機和電腦會同步</div>`;
+  h+=`<div class="sec-h"><b>App 名稱</b></div><div class="group"><div class="row plain"><input class="set-in" data-set="appName" value="${esc(st.appName)}" maxlength="20" placeholder="${DEFAULTS.appName}" enterkeyhint="done"></div></div>
+    <div class="sec-f">會顯示在總覽、鎖定畫面和本週摘要。加到主畫面時的名稱，可以在「加入主畫面」那一步另外取。</div>`;
+  h+=`<div class="sec-h"><b>專案</b></div><div class="group">${st.projects.map(p=>
+      `<button class="row plain" style="width:100%;text-align:left" data-act="projEdit" data-id="${esc(p.id)}"><span class="txt">${esc(p.name)}<div class="meta">${md(p.start)} – ${md(p.end)}（${daysBetween(p.start,p.end)+1} 天）</div></span><span class="chev">›</span></button>`).join("")}
+    <button class="row add" style="width:100%" data-act="projEdit"><span class="plus">${plusSvg(12,"#fff",2.2)}</span><span class="txt" style="color:var(--tint)">新增專案</span></button></div>
+    <div class="sec-f">行事曆本身沒有結束日，可以一直用下去。專案是其中一段有名字的期間，總覽可以切換只看那段。</div>`;
+  h+=`<div class="sec-h"><b>習慣</b></div><div class="group">${st.habits.map(x=>
+      `<button class="row plain" style="width:100%;text-align:left" data-act="habitEdit" data-k="${esc(x.k)}"><span class="txt">${esc(x.label)}${x.sub?`<div class="meta">${esc(x.sub)}</div>`:""}</span><span class="chev">›</span></button>`).join("")}
+    <button class="row add" style="width:100%" data-act="habitEdit"><span class="plus">${plusSvg(12,"#fff",2.2)}</span><span class="txt" style="color:var(--tint)">新增習慣</span></button></div>`;
+  h+=`<div class="sec-h"><b>每個時段最多幾件</b></div><div class="seg" style="margin-top:0">${[1,2,3,4,5].map(n=>`<button class="${st.maxPer===n?"on":""}" data-act="setMax" data-n="${n}">${n}</button>`).join("")}</div>
+    <div class="sec-f" style="padding-top:0">刻意的上限，防止排太滿。</div>`;
+  h+=`<div class="sec-h"><b>生理週期</b></div><div class="group">
+    <div class="row plain"><span class="txt">顯示生理週期</span><button class="sw ${cy.on?"on":""}" data-act="cycleToggle" aria-label="顯示生理週期"></button></div>
+    ${cy.on?`<div class="row plain"><span class="txt">週期第 1 天</span><input class="set-in small" type="date" data-set="cycle.start" value="${esc(cy.start)}"></div>
+    <div class="row plain"><span class="txt">一輪幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-set="cycle.len" value="${esc(cy.len)}"></div>`:""}</div>
+    ${cy.on?`<div class="sec-f">從第 1 天起算：1–5 天月經期、6–12 天濾泡期、13–16 天排卵期，之後是黃體期。</div>`:""}`;
+  return h;
+}
+function projSheet(){
+  const c=sheetCtx;
+  return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>${c.id?"編輯專案":"新增專案"}</h3><button class="link" style="font-weight:600" data-sact="saveProj">儲存</button></div>
+   <div class="field"><input id="pj-name" value="${esc(c.name)}" placeholder="專案名稱，例如：特休一個月" maxlength="20"></div>
+   <div class="times" style="padding:12px 16px 0"><label>開始<input id="pj-start" type="date" value="${esc(c.start)}"></label><label>結束<input id="pj-end" type="date" value="${esc(c.end)}"></label></div>
+   ${c.id?`<button class="bigbtn danger" data-sact="delProj">刪除專案</button><div class="note">刪除專案不會刪掉那段期間的計畫和日記。</div>`:""}`;
+}
+function habitSheet(){
+  const c=sheetCtx;
+  return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>${c.k?"編輯習慣":"新增習慣"}</h3><button class="link" style="font-weight:600" data-sact="saveHabit">儲存</button></div>
+   <div class="field"><input id="hb-label" value="${esc(c.label)}" placeholder="習慣名稱，例如：喝水" maxlength="12"></div>
+   <div class="field"><input id="hb-sub" value="${esc(c.sub)}" placeholder="小字說明（可不填）" maxlength="30"></div>
+   ${c.k?`<button class="bigbtn danger" data-sact="delHabit">刪除習慣</button><div class="note">刪除後計畫頁不再顯示，但以前的打卡紀錄會保留。</div>`:""}`;
+}
+// ---------- 總覽 → 放掉的事 ----------
+function droppedList(){
+  const out=[];
+  Object.keys(S.days).forEach(date=>{const day=S.days[date];
+    PERIODS.forEach(([k,label])=>(day[k]||[]).forEach(it=>{ if(it.movedTo!=="dropped") return;
+      const origin=it.origin||it.from||date;
+      const on=it.droppedAt?ymd(new Date(it.droppedAt)):date;
+      out.push({t:it.t,perLabel:label,origin,on,days:Math.max(0,daysBetween(origin,on)),moves:it.moves||(it.from?1:0),at:it.droppedAt||parse(date).getTime()});
+    }));
+  });
+  return out.sort((a,b)=>b.at-a.at);
+}
+function renderDropped(){
+  const list=droppedList();
+  let h=`<div class="topbar" style="justify-content:flex-start"><button class="link" data-act="overBack">‹ 總覽</button></div>
+    <div class="title">放掉的事</div>`;
+  if(!list.length) return h+`<div class="subtitle">還沒有放掉任何事</div><div class="sec-f" style="padding-top:12px">在計畫頁點一件事，或在「順延」按「排入」，都可以選「放掉這件」。</div>`;
+  const avg=list.reduce((a,x)=>a+x.days,0)/list.length;
+  h+=`<div class="subtitle">共 ${list.length} 件 · ${avg<0.05?"大多當天就放掉":"平均拖 "+Math.round(avg*10)/10+" 天才放掉"}</div>
+    <div class="sec-f" style="padding:2px 16px 4px">看看它們有沒有共同點：也許是真的不想做，也許只是時機不對。放掉也是一種完成。</div>`;
+  h+=`<div class="spacer"></div><div class="group">`;
+  list.forEach(x=>{
+    const howLong=x.days===0?"當天就放掉":`拖了 ${x.days} 天才放掉`;
+    const detail=[`${md(x.origin)} ${x.perLabel}排的`,x.days?`${md(x.on)} 放掉`:"",x.moves?`順延 ${x.moves} 次`:""].filter(Boolean).join(" · ");
+    h+=`<div class="row plain"><span class="txt">${esc(x.t)}<div class="meta">${detail}</div></span><span class="meta drop-days ${x.days>=3?"long":""}">${howLong}</span></div>`;
+  });
+  return h+`</div>`;
+}
+// ---------- 總覽 → 某一天（唯讀） ----------
+function renderDayDetail(date){
+  const day=getDay(date), p=phaseOf(date), d=parse(date), t=todayStr();
+  const rel=date===t?"今天":(date===addDays(t,1)?"明天":(date===addDays(t,-1)?"昨天":""));
+  let h=`<div class="topbar" style="justify-content:space-between"><button class="link back" data-act="overBack">‹ 總覽</button>
+    <button class="link" data-act="overEdit">到計畫編輯</button></div>
+    <div class="title">${md(date)} 週${DOW[d.getDay()]}${rel?`<span class="rel">${rel}</span>`:""}</div>
+    <div class="subtitle">${phasePill(p)}</div>`;
+  const all=PERIODS.flatMap(([k])=>(day[k]||[]).filter(i=>!i.movedTo));
+  PERIODS.forEach(([k,label])=>{
+    const items=day[k]||[]; const active=items.filter(i=>!i.movedTo);
+    h+=`<div class="sec-h"><b>${label}</b><span>${active.length?active.filter(i=>i.done).length+"/"+active.length:""}</span></div><div class="group">`;
+    if(!items.length) h+=`<div class="empty">沒有安排</div>`;
+    items.forEach(it=>{
+      if(it.movedTo){h+=`<div class="row"><span class="check" style="border-style:dashed"></span><span class="txt moved">${esc(it.t)}<span class="pill">${it.movedTo==="dropped"?"已放掉":"→ "+md(it.movedTo)}</span></span></div>`;return;}
+      h+=`<div class="row"><span class="check ${it.done?"on":""}">${checkSvg}</span><span class="txt ${it.done?"done":""}">${esc(it.t)}${it.from?`<span class="pill">從 ${md(it.from)}</span>`:""}</span></div>`;
+    });
+    h+=`</div>`;
+  });
+  const hb=day.habits||{};
+  h+=`<div class="sec-h"><b>習慣</b></div><div class="group">`+habits().map(([k,label])=>
+    `<div class="row plain"><span class="txt">${esc(label)}</span><span class="meta" style="font-size:15px;${hb[k]?"color:var(--green);font-weight:600":""}">${hb[k]?"✓ 有做到":"—"}</span></div>`).join("")+`</div>`;
+  const kv=(k,v)=>`<div class="row plain"><span class="txt" style="flex:none;color:var(--label2);width:64px">${k}</span><span class="txt">${v?esc(v):'<span style="color:var(--label3)">—</span>'}</span></div>`;
+  const sleep=[day.sleepAt&&(day.sleepAt+" 睡"),day.wakeAt&&(day.wakeAt+" 起")].filter(Boolean).join(" → ");
+  ["mood","body"].forEach(f=>{const arr=entries(day,f);
+    h+=`<div class="sec-h"><b>${FEEL[f].label}</b></div><div class="group">${arr.length?arr.map(e=>feelRow(f,e,false)).join(""):`<div class="empty">沒有記錄</div>`}</div>`;});
+  h+=`<div class="sec-h"><b>睡眠</b></div><div class="group">${kv("時間",sleep)}${kv("品質",day.sleepQ)}</div>`;
+  h+=`<div class="sec-h"><b>日記</b></div><div class="group">${(day.diary||"").trim()
+    ?`<div class="diary-read">${esc(day.diary)}</div>`:`<div class="empty">這天沒有寫日記</div>`}</div>`;
+  h+=`<div class="sec-f">想修改的話，按右上角「到計畫編輯」。</div>`;
+  return h;
+}
+function renderTabbar(){
+  const tabs=[["plan","計畫",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6.5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="17.5" r="1.6"/><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/></svg>`],
+    ["diary","日記",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19M9 8h6M9 11h4"/></svg>`],
+    ["over","總覽",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`]];
+  document.getElementById("tabbar").innerHTML=tabs.map(([k,l,svg])=>`<button class="tab ${S.tab===k?"on":""}" data-act="tab" data-k="${k}">${svg}<span>${l}</span></button>`).join("");
+}
+function autoGrow(){const t=document.getElementById("diary");if(!t)return;t.style.height="auto";t.style.height=Math.max(180,t.scrollHeight)+"px";}
+
+// ---------- sheet ----------
+const sheet=document.getElementById("sheet"), backdrop=document.getElementById("backdrop");
+let sheetCtx=null;
+function openSheet(html,ctx){sheetCtx=ctx;sheet.innerHTML=`<div class="grab"></div>`+html;backdrop.style.display="block";
+  requestAnimationFrame(()=>{backdrop.classList.add("show");sheet.classList.add("show");});}
+function closeSheet(){sheet.classList.remove("show");backdrop.classList.remove("show");sheetCtx=null;
+  setTimeout(()=>{if(!sheetCtx){backdrop.style.display="none";sheet.innerHTML="";}},300);}
+backdrop.addEventListener("click",closeSheet);
+function dateChips(from,sel){let h=`<div class="datechips">`;for(let i=0;i<10;i++){const s=addDays(from,i),d=parse(s);
+  h+=`<button class="dchip ${s===sel?"on":""}" data-sact="date" data-d="${s}"><span>${i===0&&s===todayStr()?"今天":"週"+DOW[d.getDay()]}</span><b>${md(s)}</b></button>`;}return h+"</div>";}
+function segPer(sel){return `<div class="seg">${PERIODS.map(([k,l])=>`<button class="${k===sel?"on":""}" data-sact="per" data-k="${k}">${l}</button>`).join("")}</div>`}
+function schedSheet(){
+  const c=sheetCtx;
+  return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>排入哪一天？</h3><span style="width:34px"></span></div>
+   <div class="note" style="margin-top:4px;font-size:15px;color:var(--label)">「${esc(c.t)}」</div>
+   <div class="sec-h" style="padding-left:16px">日期</div>${dateChips(S.sel,c.date)}
+   <div class="sec-h" style="padding-left:16px">時段</div>${segPer(c.per)}
+   ${capNote(c.date,c.per)}
+   <button class="bigbtn" data-sact="doSched">排進去</button>
+   <button class="bigbtn danger" data-sact="drop">放掉這件</button>`;
+}
+function capNote(date,per){const n=(getDay(date)[per]||[]).filter(i=>!i.movedTo).length;
+  return n>=maxPer()?`<div class="note">那個時段已經有 ${n} 件了，還是可以排，但要確定真的做得完喔。</div>`:"";}
+function editSheet(){
+  const c=sheetCtx;
+  return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>編輯事項</h3><button class="link" style="font-weight:600" data-sact="saveEdit">完成</button></div>
+   <div class="field"><input id="editinput" value="${esc(c.t)}" enterkeyhint="done"></div>
+   <div class="sec-h" style="padding-left:16px">移到</div>${dateChips(S.sel,c.date)}${segPer(c.per)}
+   ${c.date!==S.sel||c.per!==c.origPer?`<button class="bigbtn" data-sact="moveEdit">移到 ${md(c.date)} ${PERIODS.find(p=>p[0]===c.per)[1]}</button>`:""}
+   ${c.done?"":`<button class="bigbtn ghost" data-sact="dropEdit">放掉這件</button>`}
+   <button class="bigbtn danger" data-sact="delete">刪除</button>
+   <div class="note">「放掉」會留在放掉區讓你回顧；「刪除」是當作沒排過。</div>`;
+}
+function tagsSheet(){
+  const c=sheetCtx, label=FEEL[c.f].label, mine=S.settings[c.k]||[];
+  const chosen=entries(getDay(S.sel),c.f).map(e=>e.t), rest=feelOpts(c.f).filter(o=>!chosen.includes(o));
+  return `<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>新增${label}</h3><span style="width:34px"></span></div>
+   ${rest.length?`<div class="chips" style="padding-top:6px">${rest.map(o=>`<button class="chip" data-sact="pickFeel" data-t="${esc(o)}">${esc(o)}</button>`).join("")}</div>`:""}
+   <div class="sec-h" style="padding-left:16px">自訂一個新的</div>
+   <div class="field" style="margin-top:0"><input id="taginput" placeholder="例如：焦慮、期待、頭痛" maxlength="16" enterkeyhint="done" autocomplete="off"></div>
+   <button class="bigbtn" data-sact="addTag">新增並選取</button>
+   ${mine.length?`<div class="sec-h" style="padding-left:16px">你新增的${label}標籤</div><div class="group">${mine.map((t,i)=>
+     `<div class="row plain"><span class="txt">${esc(t)}</span><button class="btn-s" style="color:var(--red);background:transparent" data-sact="rmTag" data-i="${i}">移除</button></div>`).join("")}</div>
+     <div class="note">移除標籤不會影響已經選過它的日子。</div>`:`<div class="note">想加 emoji 也可以，直接打在文字前面。</div>`}`;
+}
+// ---------- 本週摘要（貼給 claude.ai 分析用） ----------
+function weekSummary(sel){
+  const d0=parse(sel); const mon=addDays(sel,-((d0.getDay()+6)%7)), sun=addDays(mon,6);
+  let total=0, done=0, out=[];
+  for(let i=0;i<7;i++){
+    const s=addDays(mon,i), day=getDay(s), p=phaseOf(s), d=parse(s);
+    const lines=[`## ${md(s)}（${DOW[d.getDay()]}）${p?`${p.name} 第${p.day}天`:""}`.trim()];
+    let any=false;
+    PERIODS.forEach(([k,label])=>{
+      const items=day[k]||[]; if(!items.length) return; any=true;
+      lines.push(`- ${label}：`);
+      items.forEach(it=>{
+        let mark;
+        if(it.movedTo==="dropped") mark="[放掉]";
+        else if(it.movedTo) mark="[順延到 "+md(it.movedTo)+"]";
+        else { total++; if(it.done){done++;mark="[完成]";} else mark="[沒勾]"; }
+        lines.push(`  - ${mark} ${it.t}${it.from?`（從 ${md(it.from)} 順延來）`:""}`);
+      });
+    });
+    const h=day.habits||{};
+    const habitTxt=habits().map(([k,label])=>`${label} ${h[k]?"有":"—"}`).join("、");
+    const hasHabit=habits().some(([k])=>h[k]);
+    const sleep=[day.sleepAt&&`${day.sleepAt} 入睡`,day.wakeAt&&`${day.wakeAt} 起床`,day.sleepQ].filter(Boolean).join("，");
+    if((hasHabit||any)&&habits().length) lines.push(`- 習慣：${habitTxt}`);
+    const feel=f=>entries(day,f).map(e=>`${e.t}（${Math.round(e.v*100)}%）`).join("、");
+    if(entries(day,"mood").length) lines.push(`- 心情：${feel("mood")}`);
+    if(entries(day,"body").length) lines.push(`- 身體：${feel("body")}`);
+    if(sleep) lines.push(`- 睡眠：${sleep}`);
+    if((day.diary||"").trim()) lines.push(`- 日記：\n${day.diary.trim().split("\n").map(l=>"  > "+l).join("\n")}`);
+    if(lines.length===1) lines.push("- （沒有紀錄）");
+    out.push(lines.join("\n"));
+  }
+  return `# ${S.settings.appName} · ${md(mon)}–${md(sun)} 週摘要\n\n事項完成 ${done}/${total}（順延、放掉的不算）；心情和身體後面的 % 是程度（越高越強烈）\n\n`+out.join("\n\n")+"\n";
+}
+function summarySheet(){
+  return `<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>本週摘要</h3><button class="link" style="font-weight:600" data-sact="copySum">複製</button></div>
+   <div class="note">已整理好 ${md(sheetCtx.mon)} 那週。貼到 claude.ai 跟 Claude 聊聊這週就好。</div>
+   <textarea class="summary" id="sumtext" readonly>${esc(sheetCtx.text)}</textarea>
+   <button class="bigbtn" data-sact="copySum">複製摘要</button>`;
+}
+function copyText(text){
+  if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(text);
+  return new Promise((res,rej)=>{const t=document.createElement("textarea");t.value=text;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0;top:0";
+    document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);const ok=document.execCommand("copy");t.remove();ok?res():rej();});
+}
+function refreshSheet(){ if(!sheetCtx) return; const fn={sched:schedSheet,edit:editSheet,summary:summarySheet,tags:tagsSheet,proj:projSheet,habit:habitSheet}[sheetCtx.kind];
+  const keep=document.getElementById("editinput"); if(keep) sheetCtx.t=keep.value;
+  sheet.innerHTML=`<div class="grab"></div>`+fn(); }
+
+sheet.addEventListener("click",e=>{
+  const b=e.target.closest("[data-sact]"); if(!b||!sheetCtx) return; const a=b.dataset.sact, c=sheetCtx;
+  if(a==="close") return closeSheet();
+  if(a==="date"){c.date=b.dataset.d;return refreshSheet();}
+  if(a==="per"){c.per=b.dataset.k;return refreshSheet();}
+  if(a==="copySum"){ copyText(c.text).then(()=>toast("已複製，貼到 Claude 對話")).catch(()=>{const t=document.getElementById("sumtext");if(t){t.removeAttribute("readonly");t.focus();t.select();}toast("請長按文字 → 全選 → 拷貝");}); return; }
+  if(a==="doSched"||a==="drop"){
+    const drop=a==="drop";
+    const src=(getDay(c.from)[c.fromPer]||[]).find(i=>i.id===c.id)||{};
+    if(!drop) mutate(c.date,d=>{(d[c.per]=d[c.per]||[]).push({id:rid(),t:c.t,done:false,from:c.from,origin:src.origin||src.from||c.from,moves:(src.moves||0)+1});},{rerender:false});
+    mutate(c.from,d=>{const it=(d[c.fromPer]||[]).find(i=>i.id===c.id); if(it){ it.movedTo=drop?"dropped":c.date; if(drop) it.droppedAt=Date.now(); }});
+    toast(drop?"已放掉":"已排到 "+md(c.date)); return closeSheet();
+  }
+  if(a==="saveEdit"||a==="moveEdit"){
+    const v=(document.getElementById("editinput").value||"").trim();
+    if(!v){ mutate(S.sel,d=>{d[c.origPer]=(d[c.origPer]||[]).filter(i=>i.id!==c.id)}); return closeSheet(); }
+    if(a==="moveEdit"&&(c.date!==S.sel||c.per!==c.origPer)){
+      let item; mutate(S.sel,d=>{const arr=d[c.origPer]||[];const i=arr.findIndex(x=>x.id===c.id); if(i>=0){item=arr.splice(i,1)[0];}},{rerender:false});
+      const later=c.date>S.sel, from=S.sel;
+      mutate(c.date,d=>{const base=item||{id:rid(),done:false};
+        (d[c.per]=d[c.per]||[]).push(Object.assign({},base,{t:v},later?{origin:base.origin||base.from||from,moves:(base.moves||0)+1}:{}));});
+      toast("已移到 "+md(c.date));
+    } else mutate(S.sel,d=>{const it=(d[c.origPer]||[]).find(i=>i.id===c.id); if(it) it.t=v;});
+    return closeSheet();
+  }
+  if(a==="saveProj"){
+    const name=document.getElementById("pj-name").value.trim(), st=document.getElementById("pj-start").value, en=document.getElementById("pj-end").value;
+    if(!name) return toast("幫專案取個名字"); if(!st||!en) return toast("請選開始和結束日期"); if(en<st) return toast("結束日要在開始日之後");
+    const list=S.settings.projects.slice(), i=list.findIndex(p=>p.id===c.id), pj={id:c.id||rid(),name,start:st,end:en};
+    if(i>=0) list[i]=pj; else list.push(pj); list.sort((x,y)=>x.start<y.start?-1:1);
+    S.settings.projects=list; saveSettings(); closeSheet(); render(); return;
+  }
+  if(a==="delProj"){ S.settings.projects=S.settings.projects.filter(p=>p.id!==c.id); if(S.ovProj===c.id){S.ovProj="all";ls.set("ovProj","all");}
+    saveSettings(); closeSheet(); render(); return; }
+  if(a==="saveHabit"){
+    const label=document.getElementById("hb-label").value.trim(), sub=document.getElementById("hb-sub").value.trim();
+    if(!label) return toast("幫習慣取個名字");
+    const list=S.settings.habits.slice(), i=list.findIndex(x=>x.k===c.k);
+    if(i>=0) list[i]={k:c.k,label,sub}; else list.push({k:rid(),label,sub});
+    S.settings.habits=list; saveSettings(); closeSheet(); render(); return;
+  }
+  if(a==="delHabit"){ S.settings.habits=S.settings.habits.filter(x=>x.k!==c.k); saveSettings(); closeSheet(); render(); return; }
+  if(a==="addTag"){
+    const v=(document.getElementById("taginput").value||"").trim().replace(/\s+/g," ");
+    if(!v) return;
+    const list=S.settings[c.k]=(S.settings[c.k]||[]).slice(), defaults=c.f==="mood"?MOODS:BODIES;
+    if(!defaults.includes(v)&&!list.includes(v)){ list.push(v); saveSettings(); }
+    setEntry(c.f,v,0.5); toast("已新增「"+v+"」"); return closeSheet();
+  }
+  if(a==="pickFeel"){ setEntry(c.f,b.dataset.t,0.5); return closeSheet();
+  }
+  if(a==="rmTag"){ const list=(S.settings[c.k]||[]).slice(); list.splice(+b.dataset.i,1); S.settings[c.k]=list; saveSettings(); render(); return refreshSheet(); }
+  if(a==="dropEdit"){ mutate(S.sel,d=>{const it=(d[c.origPer]||[]).find(i=>i.id===c.id); if(it){it.movedTo="dropped";it.droppedAt=Date.now();}}); toast("已放掉"); return closeSheet(); }
+  if(a==="delete"){ mutate(S.sel,d=>{d[c.origPer]=(d[c.origPer]||[]).filter(i=>i.id!==c.id)}); toast("已刪除"); return closeSheet(); }
+});
+sheet.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="editinput"){e.preventDefault();sheet.querySelector('[data-sact="saveEdit"]').click();}
+  if(e.key==="Enter"&&e.target.id==="taginput"){e.preventDefault();sheet.querySelector('[data-sact="addTag"]').click();}});
+
+// ---------- events ----------
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b||sheet.contains(b)) return; const a=b.dataset.act;
+  if(a==="tab"){if(S.tab===b.dataset.k&&(S.overDay||S.overPage)){S.overDay=null;S.overPage=null;render();window.scrollTo(0,S.overScroll||0);return;}
+    S.tab=b.dataset.k;S.adding=null;S.overDay=null;S.overPage=null;S.ovJump=S.tab==="over";try{localStorage.setItem("tab",S.tab)}catch(_){}window.scrollTo(0,0);render();return;}
+  if(a==="pick"){S.sel=b.dataset.d;S.adding=null;render();return;}
+  if(a==="today"){S.sel=todayStr();render();return;}
+  if(a==="goto"){S.overScroll=window.scrollY;S.overDay=b.dataset.d;S.sel=b.dataset.d;render();window.scrollTo(0,0);return;}
+  if(a==="openSettings"){S.overScroll=window.scrollY;S.overPage="settings";render();window.scrollTo(0,0);return;}
+  if(a==="ovProj"){S.ovProj=b.dataset.id;ls.set("ovProj",S.ovProj);S.ovJump=S.ovProj==="all";window.scrollTo(0,0);render();return;}
+  if(a==="projEdit"){const p=S.settings.projects.find(x=>x.id===b.dataset.id);
+    openSheet("",{kind:"proj",id:p?p.id:null,name:p?p.name:"",start:p?p.start:todayStr(),end:p?p.end:addDays(todayStr(),29)});refreshSheet();return;}
+  if(a==="habitEdit"){const x=S.settings.habits.find(y=>y.k===b.dataset.k);
+    openSheet("",{kind:"habit",k:x?x.k:null,label:x?x.label:"",sub:x?x.sub||"":""});refreshSheet();return;}
+  if(a==="setMax"){S.settings.maxPer=+b.dataset.n;saveSettings();render();return;}
+  if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;if(cy.on&&!cy.start)cy.start=todayStr();saveSettings();render();return;}
+  if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
+  if(a==="overBack"){S.overDay=null;S.overPage=null;render();window.scrollTo(0,S.overScroll||0);return;}
+  if(a==="overEdit"){S.sel=S.overDay;S.overDay=null;S.tab="plan";ls.set("tab","plan");render();window.scrollTo(0,0);return;}
+  if(a==="toggle"){const k=b.dataset.per,id=b.dataset.id;mutate(S.sel,d=>{const it=d[k].find(i=>i.id===id);if(it)it.done=!it.done;});return;}
+  if(a==="habit"){const k=b.dataset.k;mutate(S.sel,d=>{d.habits=d.habits||{};d.habits[k]=!d.habits[k];});return;}
+  if(a==="add"){S.adding=b.dataset.per;render();return;}
+  if(a==="edit"){const k=b.dataset.per,id=b.dataset.id;const it=getDay(S.sel)[k].find(i=>i.id===id);if(!it)return;
+    openSheet("",{kind:"edit",t:it.t,id,origPer:k,per:k,date:S.sel,done:!!it.done});refreshSheet();return;}
+  if(a==="sched"){const it=getDay(b.dataset.from)[b.dataset.per].find(i=>i.id===b.dataset.id);if(!it)return;
+    openSheet("",{kind:"sched",t:it.t,id:it.id,from:b.dataset.from,fromPer:b.dataset.per,per:b.dataset.per,date:S.sel});refreshSheet();return;}
+  if(a==="feelAdd"){const f=b.dataset.f;openSheet("",{kind:"tags",f,k:FEEL[f].tagKey});refreshSheet();return;}
+  if(a==="chip"){const f=b.dataset.f,v=b.dataset.v;mutate(S.sel,d=>{d[f]=d[f]===v?null:v;});return;}
+  if(a==="summary"){const text=weekSummary(S.sel);const d0=parse(S.sel);const mon=addDays(S.sel,-((d0.getDay()+6)%7));
+    openSheet("",{kind:"summary",text,mon});refreshSheet();
+    copyText(text).then(()=>toast("已複製本週摘要")).catch(()=>{});return;}
+});
+function commitAdd(input,keepOpen){
+  const v=input.value.trim(), k=input.dataset.per; input.value="";
+  if(v){ mutate(S.sel,d=>{(d[k]=d[k]||[]).push({id:rid(),t:v,done:false});},{rerender:false}); }
+  const n=(getDay(S.sel)[k]||[]).filter(i=>!i.movedTo).length;
+  S.adding=(keepOpen&&v&&n<maxPer())?k:null; render();
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.set){e.preventDefault();e.target.blur();}
+  if(e.target.id==="addinput"&&e.key==="Enter"){e.preventDefault();commitAdd(e.target,true);}
+  if(e.target.id==="addinput"&&e.key==="Escape"){S.adding=null;render();}
+});
+document.addEventListener("focusout",e=>{
+  if(e.target.id==="addinput"){setTimeout(()=>{ if(S.adding&&document.activeElement!==e.target) commitAdd(e.target,false); },120);}
+  if(e.target.id==="diary"){flushDiary();setTimeout(()=>{if(!isEditing())render();},50);}
+});
+let diaryTimer=null;
+function flushDiary(){ if(!diaryTimer) return; clearTimeout(diaryTimer); diaryTimer=null;
+  const t=document.getElementById("diary"); if(t) mutate(S.sel,d=>{d.diary=t.value;},{rerender:false}); }
+document.addEventListener("input",e=>{
+  if(e.target.id==="diary"){autoGrow();clearTimeout(diaryTimer);const sel=S.sel,val=e.target.value;
+    diaryTimer=setTimeout(()=>{diaryTimer=null;mutate(sel,d=>{d.diary=val;},{rerender:false});},900);setSaving();}
+});
+document.addEventListener("change",e=>{
+  const key=e.target.dataset&&e.target.dataset.set;
+  if(key){ let v=e.target.value; const st=S.settings;
+    if(key==="appName"){ v=v.trim(); st.appName=v||DEFAULTS.appName; applyTitle(); }
+    else if(key==="cycle.start"){ if(v) st.cycle.start=v; }
+    else if(key==="cycle.len"){ const n=Math.round(+v); if(n>=15&&n<=60) st.cycle.len=n; else { toast("請填 15 到 60 天"); e.target.value=st.cycle.len; return; } }
+    saveSettings(); setTimeout(()=>{ if(!isEditing()) render(); },50); return; }
+  const f=e.target.dataset&&e.target.dataset.f; if(f==="sleepAt"||f==="wakeAt"){const v=e.target.value;mutate(S.sel,d=>{d[f]=v;},{rerender:false});}
+});
+// ---------- 長按拖曳：像 IG 限動的 emoji slider ----------
+// 已選的那一列：長按 → 那顆 emoji 放大、可以左右拖；沒選的選項：長按 → 下方浮出一條 slider。
+// 往左拉出最左邊（值 ≤ 2%）放開 → 當天就沒有這個感受。
+let press=null, SL=null, lastX=0;
+const LONG_MS=350;
+document.addEventListener("pointerdown",e=>{
+  const el=e.target.closest("[data-slide]"); if(!el||(e.pointerType==="mouse"&&e.button!==0)) return;
+  lastX=e.clientX;
+  press={el,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{ if(press&&press.el===el) startSlide(el,lastX); },LONG_MS)};
+});
+document.addEventListener("pointermove",e=>{
+  lastX=e.clientX;
+  if(SL){ e.preventDefault(); moveSlide(e.clientX); return; }
+  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){ clearTimeout(press.timer); press=null; }
+});
+document.addEventListener("pointerup",()=>{
+  if(SL) return endSlide();
+  if(press){ clearTimeout(press.timer); const el=press.el; press=null; tapSlide(el); }
+});
+document.addEventListener("pointercancel",()=>{ if(press){clearTimeout(press.timer);press=null;} if(SL) endSlide(); });
+document.addEventListener("touchmove",e=>{ if(SL) e.preventDefault(); },{passive:false});
+document.addEventListener("contextmenu",e=>{ if(e.target.closest("[data-slide]")) e.preventDefault(); });
+function tapSlide(el){
+  if(el.hasAttribute("data-new")) setEntry(el.dataset.f,el.dataset.t,0.5);
+  else toast("長按拖曳可以調整，拉到最左邊就移除");
+}
+function startSlide(el,x){
+  press=null;
+  const f=el.dataset.f,t=el.dataset.t,isNew=el.hasAttribute("data-new");
+  const cur=entries(getDay(S.sel),f).find(e=>e.t===t);
+  let box=el, card=null;
+  if(isNew){
+    el.classList.add("lifted");
+    const p=feelParts(t), r=el.getBoundingClientRect();
+    card=document.createElement("div"); card.className="slcard active";
+    card.innerHTML=`<div class="slcard-name">${esc(p.name||p.emo)}</div><div class="feel-track">${`<div class="feel-fill"></div>`}${thumbHTML(t)}</div>`;
+    document.body.appendChild(card);
+    let top=r.bottom+10; if(top+96>window.innerHeight-90) top=Math.max(12,r.top-106);
+    card.style.top=top+"px"; box=card;
+  } else el.classList.add("active");
+  const track=box.querySelector(".feel-track");
+  SL={f,t,isNew,el,card,box,track,thumb:track.querySelector(".feel-thumb"),fill:track.querySelector(".feel-fill"),
+      nameEl:box.querySelector(".feel-name,.slcard-name"),startX:x,startV:cur?cur.v:0.5,v:cur?cur.v:0.5,W:track.getBoundingClientRect().width||200};
+  SL.name0=SL.nameEl.textContent;
+  paintSlide();
+}
+function moveSlide(x){ SL.v=Math.max(-0.25,Math.min(1,SL.startV+(x-SL.startX)/SL.W)); paintSlide(); }
+function paintSlide(){
+  const v=SL.v, gone=v<=DEL_AT;
+  SL.thumb.style.left=(Math.max(v,-0.07)*100)+"%";
+  SL.fill.style.width=(Math.max(v,0)*100)+"%";
+  SL.box.classList.toggle("removing",gone);
+  SL.nameEl.textContent=gone?(SL.isNew?"放開取消":"放開移除"):SL.name0;
+}
+function endSlide(){
+  const {f,t,v,isNew,el,card}=SL; SL=null;
+  el.classList.remove("active","lifted","removing");
+  if(card) card.remove();
+  if(isNew&&v<=DEL_AT){ render(); return; }
+  setEntry(f,t,v);
+  if(!isNew&&v<=DEL_AT) toast("今天沒有這個"+FEEL[f].label+"了");
+}
+
+// swipe week
+let tx=null,ty=null;
+document.addEventListener("touchstart",e=>{const w=e.target.closest("#week");if(!w){tx=null;return;}tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+document.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){S.sel=addDays(S.sel,dx<0?7:-7);render();}},{passive:true});
+
+let toastT=null;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),1800);}
+
+// day rollover / 21:00 carry refresh
+let lastMin=-1;setInterval(()=>{const n=new Date();const key=n.getHours()*60+n.getMinutes();if(key!==lastMin){lastMin=key;if(!isEditing()&&!sheetCtx)render();}},30000);
+
+// ---------- boot ----------
+(function boot(){
+  if(!S.passcode){S.dbState="auth";render();return;}
+  render();
+  setTimeout(()=>{if(S.dbState==="loading"){S.dbState="slow";if(!isEditing()&&!sheetCtx)render();}},10000);
+  pull();
+})();
+// 回到前景、恢復網路、每 60 秒：補存＋重新拉資料
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ retryFailed(); pull(); } });
+window.addEventListener("online",()=>{ retryFailed(); pull(); });
+setInterval(()=>{ if(document.visibilityState==="visible"){ if(Object.keys(failed).length) retryFailed(); pull(); } },PULL_MS);
+// 離開前把還在倒數的日記存起來
+window.addEventListener("pagehide",()=>{ try{flushDiary();}catch(e){} });
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("/sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>

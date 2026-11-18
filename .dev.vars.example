@@ -1,0 +1,4 @@
+# 複製成 .dev.vars 給本機測試站用（.dev.vars 不會進 git）
+APP_PASSCODE=local-test
+# 本機（localhost）不用輸入通行碼；正式站不受影響
+DEV_NO_AUTH=1

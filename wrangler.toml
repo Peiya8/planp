@@ -1,0 +1,8 @@
+name = "tekyu-app"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tekyu"
+database_id = "e7648c7f-8b94-4121-a74f-bded9dbea02b"

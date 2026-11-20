@@ -121,7 +121,9 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .ov-row .mid .t{display:block;font-size:15px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ring{flex:none;margin:10px 0}
 .ov-ring{position:relative;flex:none;display:flex}
-.ov-cut{position:absolute;left:0;right:0;top:calc(100% - 9px);text-align:center;font-size:10px;line-height:1;color:var(--label2);font-variant-numeric:tabular-nums}
+.ov-cut{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(100% - 9px);text-align:center;font-size:10px;line-height:1;color:var(--label2);font-variant-numeric:tabular-nums}
+.ov-plus{font-weight:600;color:#C35230}
+@media (prefers-color-scheme:dark){.ov-plus{color:#E07A5A}}
 .ov-mood{width:28px;text-align:center;flex:none;white-space:nowrap}
 .ov-row.today .date b{color:var(--tint)}
 /* tabbar */
@@ -225,7 +227,7 @@ const DOW=["日","一","二","三","四","五","六"];
 // 個人設定都存在雲端 settings（設定頁可改），這裡是沒設定時的預設值
 const DEFAULTS={appName:"計畫日記",maxPer:3,
   habits:[{k:"sleep",label:"早睡",sub:""},{k:"move",label:"運動",sub:""},{k:"read",label:"閱讀",sub:""}],
-  cycle:{on:false,start:"",len:28},projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
+  cycle:{on:false,start:"",len:28},sleepGoal:{at:"",wake:""},projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
 const PULL_MS=60000;
 
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -266,6 +268,7 @@ function normSettings(o){const x=Object.assign(clone(DEFAULTS),o&&typeof o==="ob
   if(!Array.isArray(x.projects)) x.projects=[];
   ["moodTags","bodyTags","hiddenMood","hiddenBody"].forEach(k=>{ if(!Array.isArray(x[k])) x[k]=[]; });
   x.cycle=Object.assign({on:false,start:"",len:28},x.cycle||{});
+  x.sleepGoal=Object.assign({at:"",wake:""},x.sleepGoal&&typeof x.sleepGoal==="object"?x.sleepGoal:{});
   x.maxPer=Math.max(1,Math.min(9,+x.maxPer||3)); return x;}
 S.settings=normSettings(null);
 try{const c=JSON.parse(ls.get("cache_settings")||"null");if(c&&typeof c==="object")S.settings=normSettings(c);}catch(e){}
@@ -492,12 +495,21 @@ function renderPlan(){
     if(S.adding===k){
       h+=`<div class="row"><span class="check"></span><input class="inl" id="addinput" data-per="${k}" placeholder="新增事項" enterkeyhint="done" autocomplete="off"></div>`;
     } else if(active.length<maxPer()){
-      h+=`<button class="row add" style="width:100%" data-act="add" data-per="${k}"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增事項</span></button>`;
+      h+=`<button class="row add" style="width:100%" data-act="add" data-per="${k}"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增</span></button>`;
     } else {
       h+=`<div class="row"><span class="check" style="opacity:0"></span><span class="limit">已排滿 ${maxPer()} 件，剛剛好</span></div>`;
     }
     h+=`</div>`;
   });
+  { const side=day.side||[];
+    h+=`<div class="sec-h"><b>意外完成</b>${side.length?`<span>${side.filter(i=>i.done).length}/${side.length}</span>`:""}</div><div class="group">`;
+    side.forEach(it=>{
+      h+=`<div class="row" data-swipe data-id="${it.id}">${swDel(it.id)}<button class="check ${it.done?"on":""}" data-act="toggle" data-per="side" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
+        <span class="txt ${it.done?"done":""}" data-act="edit" data-per="side" data-id="${it.id}">${esc(it.t)}</span></div>`;
+    });
+    if(S.adding==="side") h+=`<div class="row"><span class="check"></span><input class="inl" id="addinput" data-per="side" placeholder="做了什麼計畫外的事？" enterkeyhint="done" autocomplete="off"></div>`;
+    else h+=`<button class="row add" style="width:100%" data-act="add" data-per="side"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增</span></button>`;
+    h+=`</div><div class="sec-f">沒照計畫走也沒關係，這些也是你今天完成的事。</div>`; }
   h+=`<div class="sec-h"><b>習慣</b></div><div class="group">`;
   habits().forEach(([k,label,sub])=>{const on=!!(day.habits||{})[k];
     h+=`<div class="row plain"><span class="txt">${esc(label)}${sub?`<div class="meta">${esc(sub)}</div>`:""}</span><button class="sw ${on?"on":""}" data-act="habit" data-k="${k}" aria-label="${esc(label)}"></button></div>`;});
@@ -542,6 +554,11 @@ function chips(field,opts,cur,tagKey){
   return `<div class="chips">${all.map(o=>`<button class="chip ${cur===o?"on":""}" data-act="chip" data-f="${field}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}${
     tagKey?`<button class="chip addtag" data-act="tags" data-f="${field}" data-k="${tagKey}">＋ 自訂</button>`:""}</div>`}
 function renderDiary(){
+  const sg=S.settings.sleepGoal, t0=todayStr(), d0=getDay(S.sel);
+  if(!d0.sleepAt&&!d0.wakeAt&&(sg.at||sg.wake)&&S.sel<=t0&&S.sel>=addDays(t0,-2)){
+    // 今天和前兩天還沒填睡眠：先帶入目標時間（會存起來），有變動再改
+    mutate(S.sel,x=>{x.sleepAt=sg.at;x.wakeAt=sg.wake;},{rerender:false});
+  }
   const d=getDay(S.sel);
   let h=header("日記");
   h+=feelField(d,"mood")+feelField(d,"body");
@@ -596,12 +613,14 @@ function renderOverview(){
     const items=PERIODS.flatMap(([k])=>(day[k]||[]).filter(i=>!i.movedTo));
     const done=items.filter(i=>i.done).length;
     const cut=PERIODS.reduce((n,[k])=>n+(day[k]||[]).filter(i=>i.movedTo).length,0);
+    const side=day.side||[], sideDone=side.filter(i=>i.done).length;
+    const marks=[cut?`-${cut}`:"",sideDone?`<b class="ov-plus">+${sideDone}</b>`:""].filter(Boolean).join(" ");
     const first=items.map(i=>i.t).join("、")||"—";
     h+=`<button class="row ov-row ${s===t?"today":""}" style="width:100%;text-align:left" data-act="goto" data-d="${s}">
       <span class="date"><b>${d.getDate()}</b><span>週${DOW[d.getDay()]} ${p?`<span class="dot" style="background:${p.c};width:6px;height:6px"></span>`:""}</span></span>
       <span class="mid"><span class="t">${esc(first)}</span></span>
       <span class="ov-mood">${moodMark(topFeel(day))}</span>
-      <span class="ov-ring">${ring(items.length?done/items.length:0, habits().length?habits().filter(([k])=>(day.habits||{})[k]).length/habits().length:null, s>t)}${cut?`<span class="ov-cut">-${cut}</span>`:""}</span><span class="chev">›</span></button>`;
+      <span class="ov-ring">${ring(items.length?done/items.length:0, habits().length?habits().filter(([k])=>(day.habits||{})[k]).length/habits().length:null, s>t)}${marks?`<span class="ov-cut">${marks}</span>`:""}</span><span class="chev">›</span></button>`;
     s=addDays(s,1);
   }
   h+="</div>";
@@ -624,6 +643,11 @@ function renderSettings(){
     <button class="row add" style="width:100%" data-act="habitEdit"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增習慣</span></button></div>`;
   h+=`<div class="sec-h"><b>每個時段最多幾件</b></div><div class="seg" style="margin-top:0">${[1,2,3,4,5].map(n=>`<button class="${st.maxPer===n?"on":""}" data-act="setMax" data-n="${n}">${n}</button>`).join("")}</div>
     <div class="sec-f" style="padding-top:0">刻意的上限，防止排太滿。</div>`;
+  const sg=st.sleepGoal;
+  h+=`<div class="sec-h"><b>目標睡眠時間</b></div><div class="group">
+    <div class="row plain"><span class="txt">入睡</span><input class="set-in small" type="time" data-set="sleepGoal.at" value="${esc(sg.at)}"></div>
+    <div class="row plain"><span class="txt">起床</span><input class="set-in small" type="time" data-set="sleepGoal.wake" value="${esc(sg.wake)}"></div></div>
+    <div class="sec-f">日記的入睡、起床會先帶入這個時間，有不一樣再改就好。</div>`;
   h+=`<div class="sec-h"><b>生理週期</b></div><div class="group">
     <div class="row plain"><span class="txt">顯示生理週期</span><button class="sw ${cy.on?"on":""}" data-act="cycleToggle" aria-label="顯示生理週期"></button></div>
     ${cy.on?`<div class="row plain"><span class="txt">週期第 1 天</span><input class="set-in small" type="date" data-set="cycle.start" value="${esc(cy.start)}"></div>
@@ -692,6 +716,9 @@ function renderDayDetail(date){
     });
     h+=`</div>`;
   });
+  const side=day.side||[];
+  if(side.length){ h+=`<div class="sec-h"><b>意外完成</b><span>${side.filter(i=>i.done).length}/${side.length}</span></div><div class="group">`+side.map(it=>
+    `<div class="row"><span class="check ${it.done?"on":""}">${checkSvg}</span><span class="txt ${it.done?"done":""}">${esc(it.t)}</span></div>`).join("")+`</div>`; }
   const hb=day.habits||{};
   h+=`<div class="sec-h"><b>習慣</b></div><div class="group">`+habits().map(([k,label])=>
     `<div class="row plain"><span class="txt">${esc(label)}</span><span class="meta" style="font-size:15px">${hb[k]?greenCheck:"—"}</span></div>`).join("")+`</div>`;
@@ -738,6 +765,9 @@ function capNote(date,per){const n=(getDay(date)[per]||[]).filter(i=>!i.movedTo)
   return n>=maxPer()?`<div class="note">那個時段已經有 ${n} 件了，還是可以排，但要確定真的做得完喔。</div>`:"";}
 function editSheet(){
   const c=sheetCtx;
+  if(c.origPer==="side") return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>意外完成</h3><button class="link" style="font-weight:600" data-sact="saveEdit">完成</button></div>
+   <div class="field"><input id="editinput" value="${esc(c.t)}" enterkeyhint="done"></div>
+   <button class="bigbtn danger" data-sact="delete">刪除</button>`;
   return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>編輯事項</h3><button class="link" style="font-weight:600" data-sact="saveEdit">完成</button></div>
    <div class="field"><input id="editinput" value="${esc(c.t)}" enterkeyhint="done"></div>
    <div class="sec-h" style="padding-left:16px">移到</div>${dateChips(S.sel,c.date)}${segPer(c.per)}
@@ -779,6 +809,8 @@ function weekSummary(sel){
         lines.push(`  - ${mark} ${it.t}${it.from?`（從 ${md(it.from)} 順延來）`:""}`);
       });
     });
+    const side=day.side||[];
+    if(side.length){ any=true; lines.push("- 意外完成："); side.forEach(it=>lines.push(`  - ${it.done?"[完成]":"[沒勾]"} ${it.t}`)); }
     const h=day.habits||{};
     const habitTxt=habits().map(([k,label])=>`${label} ${h[k]?"有":"—"}`).join("、");
     const hasHabit=habits().some(([k])=>h[k]);
@@ -792,7 +824,7 @@ function weekSummary(sel){
     if(lines.length===1) lines.push("- （沒有紀錄）");
     out.push(lines.join("\n"));
   }
-  return `# ${S.settings.appName} · ${md(mon)}–${md(sun)} 週摘要\n\n事項完成 ${done}/${total}（順延、放下的不算）；心情和身體後面的 % 是程度（越高越強烈）\n\n`+out.join("\n\n")+"\n";
+  return `# ${S.settings.appName} · ${md(mon)}–${md(sun)} 週摘要\n\n事項完成 ${done}/${total}（順延、放下的不算；意外完成另外列）；心情和身體後面的 % 是程度（越高越強烈）\n\n`+out.join("\n\n")+"\n";
 }
 function summarySheet(){
   return `<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>本週摘要</h3><button class="link" style="font-weight:600" data-sact="copySum">複製</button></div>
@@ -892,7 +924,7 @@ document.addEventListener("click",e=>{
   if(a==="overBack"){overBack();return;}
   if(a==="overEdit"){S.sel=S.overDay;S.overDay=null;S.tab="plan";ls.set("tab","plan");render();window.scrollTo(0,0);return;}
   if(a==="swDel"){ const id=b.dataset.id, date=b.dataset.date||S.sel, snap=snapDays([date]); openRow=null;
-    mutate(date,d=>{ PERIODS.forEach(([k])=>{ d[k]=(d[k]||[]).filter(i=>i.id!==id); }); });
+    mutate(date,d=>{ PERIODS.forEach(([k])=>{ d[k]=(d[k]||[]).filter(i=>i.id!==id); }); if(d.side) d.side=d.side.filter(i=>i.id!==id); });
     showUndo("已刪除",snap); return; }
   if(a==="toggle"){const k=b.dataset.per,id=b.dataset.id;mutate(S.sel,d=>{const it=d[k].find(i=>i.id===id);if(it)it.done=!it.done;});return;}
   if(a==="habit"){const k=b.dataset.k;mutate(S.sel,d=>{d.habits=d.habits||{};d.habits[k]=!d.habits[k];});return;}
@@ -911,7 +943,7 @@ function commitAdd(input,keepOpen){
   const v=input.value.trim(), k=input.dataset.per; input.value="";
   if(v){ mutate(S.sel,d=>{(d[k]=d[k]||[]).push({id:rid(),t:v,done:false});},{rerender:false}); }
   const n=(getDay(S.sel)[k]||[]).filter(i=>!i.movedTo).length;
-  S.adding=(keepOpen&&v&&n<maxPer())?k:null; render();
+  S.adding=(keepOpen&&v&&(k==="side"||n<maxPer()))?k:null; render();
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.set){e.preventDefault();e.target.blur();}
@@ -933,6 +965,7 @@ document.addEventListener("change",e=>{
   const key=e.target.dataset&&e.target.dataset.set;
   if(key){ let v=e.target.value; const st=S.settings;
     if(key==="appName"){ v=v.trim(); st.appName=v||DEFAULTS.appName; applyTitle(); }
+    else if(key==="sleepGoal.at"||key==="sleepGoal.wake"){ st.sleepGoal[key.split(".")[1]]=v; }
     else if(key==="cycle.start"){ if(v) st.cycle.start=v; }
     else if(key==="cycle.len"){ const n=Math.round(+v); if(n>=15&&n<=60) st.cycle.len=n; else { toast("請填 15 到 60 天"); e.target.value=st.cycle.len; return; } }
     saveSettings(); setTimeout(()=>{ if(!isEditing()) render(); },50); return; }

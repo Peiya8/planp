@@ -1330,7 +1330,7 @@ document.addEventListener("touchend",()=>{
 
 // ---------- 上排日期長按：整週變成直立小開關，標記每天是不是月經中（像 iOS 經期追蹤） ----------
 // 長按日期 → 整排日期下方長出開關（小點變成開關、下面內容順勢往下擠）。圓鈕在上＝月經中（橘），在下＝沒有（顯示那天的週期顏色）
-// 長按後不放開直接往上／往下滑，就切換那一天；放開後開關留著，其他天可以點一下或上下滑切換；點開關以外的地方收起來
+// 長按只負責展開；要改哪一天，再點一下那天的開關或在開關上上下滑；點開關以外的地方收起來
 // 還沒到的日子只顯示推估，不能切換
 let CM=null; const CM_MS=450, TG_TRAVEL=28, TG_ON="#EF8660";
 function tgState(s){ const cy=S.settings.cycle, mk=new Set(cy.marks), on=mk.has(s), fut=s>todayStr();
@@ -1346,8 +1346,7 @@ function cmOpen(){
   c.btn.parentNode.querySelectorAll(".tg").forEach((t,i)=>t.style.setProperty("--i",Math.abs(i-c.pi)));
   w.classList.remove("cm-static"); void w.offsetWidth; w.classList.add("cm-on");
   if(navigator.vibrate) try{navigator.vibrate(10)}catch(_){}
-  const t=c.btn.parentNode.querySelector(`.tg[data-d="${c.d}"]`);
-  if(t&&c.d<=todayStr()) tgGrab(t,c.lastY); else c.act=null;
+  c.act=null; c.held=false;   // 長按只是展開開關，不會改到任何一天；要再點一下或上下滑開關才會改
 }
 function cmClose(){ if(!CM) return; clearTimeout(CM.timer); if(CM.btn) CM.btn.classList.remove("pressing");
   const was=CM.open; CM=null; if(was) cmShow(false); }

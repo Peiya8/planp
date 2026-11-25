@@ -48,7 +48,19 @@ input,textarea{font:inherit;color:inherit}
 .week-vp{overflow:hidden;touch-action:pan-y}
 .week-track{display:flex;width:300%;transform:translateX(-33.3333%);will-change:transform}
 .week{display:grid;grid-template-columns:repeat(7,1fr);padding:4px 10px 12px;width:33.3333%;flex:none;box-sizing:border-box}
-.wd{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.wd.pressing .num{transform:scale(.88);transition:transform .35s}
+.wd .pd{transition:opacity .2s,transform .3s}
+/* 長按日期 → 整週變成直立小開關（上＝月經中、下＝沒有），下面的內容順勢往下擠 */
+.tgrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);height:0;margin-top:-9px;overflow:hidden;transition:height .42s cubic-bezier(.2,.85,.25,1)}
+.tg{justify-self:center;margin-top:6px;width:44px;height:72px;border-radius:22px;background:#fff;position:relative;cursor:pointer;touch-action:none;
+  opacity:0;transform:translateY(-26px) scale(.25);transform-origin:50% 0;transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .22s;transition-delay:calc(var(--i,0)*28ms)}
+.tg-knob{position:absolute;left:5px;top:5px;width:34px;height:34px;border-radius:50%;transition:transform .2s cubic-bezier(.2,.8,.3,1),background .18s}
+#week.cm-on .tgrow{height:88px}
+#week.cm-on .tg{opacity:1;transform:none}
+#week.cm-on .wd .pd{opacity:0;transform:translateY(10px) scale(2)}
+#week.cm-static .tgrow,#week.cm-static .tg,#week.cm-static .pd{transition:none}
+@media (prefers-color-scheme:dark){.tg{background:#48484A}}
 .wd .dow{font-size:11px;font-weight:600;color:var(--label2)}
 .wd .num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:500;transition:background .15s}
 .wd.today .num{color:var(--tint);font-weight:700}
@@ -123,6 +135,11 @@ textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;
 .ov-ring{position:relative;flex:none;display:flex}
 .ov-cut{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(100% - 9px);text-align:center;font-size:10px;line-height:1;color:var(--label2);font-variant-numeric:tabular-nums}
 .ov-plus{font-weight:600;color:#C35230}
+textarea.imp{display:block;width:calc(100% - 32px);margin:10px 16px 0;height:28vh;border:0;border-radius:10px;background:var(--card);color:var(--label);padding:12px 14px;font-size:15px;line-height:1.5;resize:none;font-family:inherit}
+.imp-day{padding:22px 32px 0;font-size:17px;font-weight:700}
+.imp-warn{color:#C35230;font-weight:600;text-transform:none}
+.imp-err{margin:0 16px;background:var(--card);border-radius:12px;padding:10px 16px;font-size:14px;line-height:1.5;color:var(--red)}
+.imp-err div+div{margin-top:4px}
 @media (prefers-color-scheme:dark){.ov-plus{color:#E07A5A}}
 .ov-mood{width:28px;text-align:center;flex:none;white-space:nowrap}
 .ov-row.today .date b{color:var(--tint)}
@@ -227,7 +244,7 @@ const DOW=["日","一","二","三","四","五","六"];
 // 個人設定都存在雲端 settings（設定頁可改），這裡是沒設定時的預設值
 const DEFAULTS={appName:"計畫日記",maxPer:3,
   habits:[{k:"sleep",label:"早睡",sub:""},{k:"move",label:"運動",sub:""},{k:"read",label:"閱讀",sub:""}],
-  cycle:{on:false,start:"",len:28},sleepGoal:{at:"",wake:""},projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
+  cycle:{on:false,start:"",len:28,starts:[],marks:[]},sleepGoal:{at:"",wake:""},projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
 const PULL_MS=60000;
 
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -238,13 +255,27 @@ const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const todayStr=()=>ymd(new Date());
 const md=s=>{const d=parse(s);return (d.getMonth()+1)+"/"+d.getDate()};
-// 生理週期：設定頁開啟並填了起始日才會顯示；沒開就回傳 null
-function phaseOf(s){
-  const cy=S.settings.cycle||{}; if(!cy.on||!/^\d{4}-\d{2}-\d{2}$/.test(cy.start||"")) return null;
-  const len=Math.max(15,Math.min(60,+cy.len||28));
-  const diff=Math.round((parse(s)-parse(cy.start))/864e5);
-  const day=((diff%len)+len)%len+1;
-  if(day<=5) return {k:"men",name:"月經期",day,c:"var(--p-men)",tip:"休息、回顧，做最低版本就好"};
+// 生理週期：設定頁開啟、而且標過月經日才會顯示；沒有就回傳 null
+// 每天都可以標「月經中」（cycle.marks，像 iPhone 經期追蹤）。連在一起的一段＝一次月經，第一天就是「第 1 天」。
+// 月經期有幾天照實際標的；下一次已經標了就照實際天數算（不循環）。之後的日子用「一輪幾天」往後推估，
+// 推估的月經天數＝過去幾次的平均（沒資料時 5 天）。還沒到的日子不能標。
+const isYmd=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"");
+function cycleRuns(mk){ const a=[...(mk||new Set((S.settings.cycle||{}).marks||[]))].filter(isYmd).sort(), r=[];
+  a.forEach(d=>{ const l=r[r.length-1]; if(l&&addDays(l.end,1)===d){ l.end=d; l.len++; } else r.push({start:d,end:d,len:1}); }); return r; }
+function phaseOf(s,mk){
+  const cy=S.settings.cycle||{}; if(!cy.on) return null;
+  mk=mk||new Set(cy.marks||[]); const runs=cycleRuns(mk); if(!runs.length) return null;
+  const len=Math.max(15,Math.min(60,+cy.len||28)), t=todayStr(), y=addDays(t,-1);
+  const done=runs.filter(r=>r.end<y), avg=done.length?Math.max(2,Math.min(10,Math.round(done.reduce((a,r)=>a+r.len,0)/done.length))):5;
+  let i=-1; runs.forEach((r,j)=>{ if(r.start<=s) i=j; });
+  const anchor=i>=0?runs[i]:runs[0], next=i>=0?runs[i+1]:null;
+  const diff=Math.round((parse(s)-parse(anchor.start))/864e5);
+  let day, men;
+  if(mk.has(s)){ day=diff+1; men=day; }
+  else if(next){ day=diff+1; men=anchor.len; }
+  else { day=((diff%len)+len)%len+1;
+    men=(i<0||diff>=len)?avg:(s>t&&anchor.end>=y?Math.max(anchor.len,avg):anchor.len); }
+  if(day<=men) return {k:"men",name:"月經期",day,c:"var(--p-men)",pred:!mk.has(s),tip:"休息、回顧，做最低版本就好"};
   if(day<=12) return {k:"fol",name:"濾泡期",day,c:"var(--p-fol)",tip:"精力回升，適合開新計畫、學新東西"};
   if(day<=16) return {k:"ovu",name:"排卵期",day,c:"var(--p-ovu)",tip:"表達力最好：錄音、拍攝、社交"};
   return {k:"lut",name:"黃體期",day,c:"var(--p-lut)",tip:"適合細節、整理、收尾；早點睡"};
@@ -268,8 +299,14 @@ function normSettings(o){const x=Object.assign(clone(DEFAULTS),o&&typeof o==="ob
   if(!Array.isArray(x.projects)) x.projects=[];
   ["moodTags","bodyTags","hiddenMood","hiddenBody"].forEach(k=>{ if(!Array.isArray(x[k])) x[k]=[]; });
   x.cycle=Object.assign({on:false,start:"",len:28},x.cycle||{});
+  { const c=x.cycle; let mk=Array.isArray(c.marks)?c.marks.filter(isYmd):null;
+    if(!mk){ // 舊資料只有「第 1 天」：照以前的顯示方式，補成 5 天的月經期（只補到今天）
+      let st=Array.isArray(c.starts)?c.starts.filter(isYmd):[]; if(!st.length&&isYmd(c.start)) st=[c.start]; st=[...new Set(st)].sort();
+      const t=todayStr(); mk=[]; st.forEach((a,k)=>{ for(let n=0;n<5;n++){ const d=addDays(a,n); if(d>t||(st[k+1]&&d>=st[k+1])) break; mk.push(d); } }); }
+    c.marks=[...new Set(mk)].sort(); syncStarts(c); }
   x.sleepGoal=Object.assign({at:"",wake:""},x.sleepGoal&&typeof x.sleepGoal==="object"?x.sleepGoal:{});
   x.maxPer=Math.max(1,Math.min(9,+x.maxPer||3)); return x;}
+function syncStarts(c){ c.starts=cycleRuns(new Set(c.marks)).map(r=>r.start); c.start=c.starts[c.starts.length-1]||""; }
 S.settings=normSettings(null);
 try{const c=JSON.parse(ls.get("cache_settings")||"null");if(c&&typeof c==="object")S.settings=normSettings(c);}catch(e){}
 const habits=()=>S.settings.habits.map(h=>[h.k,h.label,h.sub||""]);
@@ -413,6 +450,7 @@ function isEditing(){ if(typeof SL!=="undefined"&&SL) return true; const a=docum
 function render(){
   if(S.dbState==="auth") return renderLock();
   document.body.classList.toggle("tab-plan",S.tab==="plan"); openRow=null;
+  if(CM&&CM.open&&S.tab==="over") CM=null;
   document.getElementById("tabbar").style.display="";
   renderTabbar();
   let h="";
@@ -463,8 +501,10 @@ function weekStrip(){
     for(let i=0;i<7;i++){const s=addDays(m,i), d=parse(s), p=phaseOf(s);
       h+=`<button class="wd ${s===S.sel?"sel":""} ${s===t?"today":""}" data-act="pick" data-d="${s}">
         <span class="dow">${DOW[d.getDay()]}</span><span class="num">${d.getDate()}</span><span class="pd" style="background:${p?p.c:"transparent"}"></span></button>`;}
-    return h+"</div>";};
-  return `<div class="week-vp" id="week"><div class="week-track">${one(addDays(mon,-7))}${one(mon)}${one(addDays(mon,7))}</div></div>`;
+    h+=`<div class="tgrow">`; for(let i=0;i<7;i++){ const s=addDays(m,i), k=tgState(s);
+      h+=`<div class="tg" role="switch" aria-checked="${k.on}" aria-label="${md(s)} 月經中" data-d="${s}" style="--i:${CM&&CM.pi!=null?Math.abs(i-CM.pi):i}"><div class="tg-knob" style="${tgKnob(k.on?1:0,k)}"></div></div>`; }
+    return h+"</div></div>";};
+  return `<div class="week-vp ${CM&&CM.open?"cm-on cm-static":""}" id="week"><div class="week-track">${one(addDays(mon,-7))}${one(mon)}${one(addDays(mon,7))}</div></div>`;
 }
 // 加號用線條畫，字型裡的「+」不會在圓圈正中間
 const plusSvg=(n,c,w)=>`<svg width="${n}" height="${n}" viewBox="0 0 12 12" style="display:block"><path d="M6 1v10M1 6h10" stroke="${c}" stroke-width="${w*12/n}" stroke-linecap="round"/></svg>`;
@@ -590,7 +630,7 @@ const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
 function curProject(){return S.ovProj!=="all"&&S.settings.projects.find(p=>p.id===S.ovProj)||null;}
 function renderOverview(){
   const t=todayStr(), proj=curProject();
-  let h=`<div class="topbar"><button class="link icon-btn" data-act="openSettings" aria-label="設定">${gearSvg}</button><span class="status" data-status style="margin-right:auto"></span><button class="link" data-act="summary">複製本週摘要</button></div><div class="title">總覽</div>
+  let h=`<div class="topbar"><button class="link icon-btn" data-act="openSettings" aria-label="設定">${gearSvg}</button><span class="status" data-status style="margin-right:auto"></span><button class="link" data-act="import" style="margin-right:14px">匯入計畫</button><button class="link" data-act="summary">複製本週摘要</button></div><div class="title">總覽</div>
    <div class="subtitle">${proj?`${esc(proj.name)} · ${md(proj.start)} – ${md(proj.end)}`:esc(S.settings.appName)}</div>${banner()}`;
   if(S.settings.projects.length){
     h+=`<div class="chips proj-chips"><button class="chip ${proj?"":"on"}" data-act="ovProj" data-id="all">全部</button>${
@@ -650,9 +690,9 @@ function renderSettings(){
     <div class="sec-f">日記的入睡、起床會先帶入這個時間，有不一樣再改就好。</div>`;
   h+=`<div class="sec-h"><b>生理週期</b></div><div class="group">
     <div class="row plain"><span class="txt">顯示生理週期</span><button class="sw ${cy.on?"on":""}" data-act="cycleToggle" aria-label="顯示生理週期"></button></div>
-    ${cy.on?`<div class="row plain"><span class="txt">週期第 1 天</span><input class="set-in small" type="date" data-set="cycle.start" value="${esc(cy.start)}"></div>
+    ${cy.on?`<div class="row plain"><span class="txt">最近一次第 1 天</span><input class="set-in small" type="date" data-set="cycle.start" max="${todayStr()}" value="${esc(cy.start)}"></div>
     <div class="row plain"><span class="txt">一輪幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-set="cycle.len" value="${esc(cy.len)}"></div>`:""}</div>
-    ${cy.on?`<div class="sec-f">從第 1 天起算：1–5 天月經期、6–12 天濾泡期、13–16 天排卵期，之後是黃體期。</div>`:""}`;
+    ${cy.on?`<div class="sec-f">${cy.marks.length?`已記錄：${cycleRuns().slice(-6).map(r=>`${md(r.start)}（${r.len} 天）`).join("、")}。`:""}在計畫或日記上排的日期<b>長按</b>，就能標記每一天是不是月經中。</div><div class="sec-f">月經期照你標的天數；還沒到的日子用過去的平均推估（沒有資料時 5 天）。到第 12 天是濾泡期、13–16 天排卵期，之後是黃體期。</div>`:""}`;
   return h;
 }
 function projSheet(){
@@ -837,13 +877,71 @@ function copyText(text){
   return new Promise((res,rej)=>{const t=document.createElement("textarea");t.value=text;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0;top:0";
     document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);const ok=document.execCommand("copy");t.remove();ok?res():rej();});
 }
-function refreshSheet(){ if(!sheetCtx) return; const fn={sched:schedSheet,edit:editSheet,summary:summarySheet,tags:tagsSheet,proj:projSheet,habit:habitSheet}[sheetCtx.kind];
+// ---------- 總覽 → 匯入計畫 ----------
+// 格式：「## 月/日」一天；底下「上午：」「下午：」「晚上：」各一行，多件用「；」分隔
+const IMP_PER={"上午":"am","下午":"pm","晚上":"ev"};
+function parseImport(text){
+  const days={}, errs=[]; let cur=null, badDate=false; const t=todayStr(), y0=new Date().getFullYear();
+  String(text||"").split(/\r?\n/).forEach((raw,i)=>{
+    const line=raw.trim(); if(!line) return;
+    let m=line.match(/^#{1,6}\s*(\d{1,2})\s*[\/／月]\s*(\d{1,2})/);
+    if(m){ const mo=+m[1], da=+m[2];
+      const mk=y=>{const d=new Date(y,mo-1,da); return d.getMonth()===mo-1&&d.getDate()===da?ymd(d):null;};
+      let date=mk(y0); if(date&&date<t) date=mk(y0+1);
+      if(!date){ errs.push({n:i+1,line,why:"沒有這個日期"}); cur=null; badDate=true; return; }
+      cur=days[date]=days[date]||{date,am:[],pm:[],ev:[]}; badDate=false; return; }
+    m=line.match(/^[-*•]?\s*(上午|下午|晚上)\s*[：:]\s*(.*)$/);
+    if(m){ if(!cur){ errs.push({n:i+1,line,why:badDate?"上面的日期看不懂":"上面還沒有「## 月/日」"}); return; }
+      m[2].split(/[；;]/).map(x=>x.trim()).filter(Boolean).forEach(x=>cur[IMP_PER[m[1]]].push(x)); return; }
+    errs.push({n:i+1,line,why:"看不懂這行"});
+  });
+  // 跟那天已經有的事項同名（或這次重複貼兩次）就略過；算每個時段匯入後會有幾件
+  const list=Object.values(days).sort((a,b)=>a.date<b.date?-1:1).map(d=>{
+    const ex=getDay(d.date), seen=new Set(PERIODS.flatMap(([k])=>(ex[k]||[]).map(i=>i.t.trim())));
+    const pers=PERIODS.map(([k,label])=>{
+      const items=d[k].map(t=>{ const skip=seen.has(t); seen.add(t); return {t,skip}; });
+      const add=items.filter(i=>!i.skip).length, now=(ex[k]||[]).filter(i=>!i.movedTo).length;
+      return {k,label,items,add,total:now+add,over:add>0&&now+add>maxPer()};
+    }).filter(p=>p.items.length);
+    return {date:d.date,pers,add:pers.reduce((n,p)=>n+p.add,0)};
+  }).filter(d=>d.pers.length);
+  return {days:list,errs,add:list.reduce((n,d)=>n+d.add,0)};
+}
+function importSheet(){
+  const c=sheetCtx, r=c.prev;
+  let h=`<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>匯入計畫</h3><span style="width:34px"></span></div>
+   <div class="note">每一天用「## 月/日」開頭，底下寫「上午：」「下午：」「晚上：」，同一時段的多件事用「；」分開。原本的事項、日記和習慣都不會被改到。</div>
+   <textarea class="imp" id="imptext" placeholder="## 11/24&#10;上午：寫企劃；回信&#10;下午：剪片&#10;晚上：散步">${esc(c.text||"")}</textarea>
+   <button class="bigbtn ${r?"ghost":""}" data-sact="impPreview">預覽</button>`;
+  if(!r) return h;
+  if(r.errs.length) h+=`<div class="sec-h"><b style="color:var(--red)">看不懂的行</b><span>${r.errs.length} 行沒有匯入</span></div><div class="imp-err">${r.errs.map(e=>
+    `<div>第 ${e.n} 行（${e.why}）：${esc(e.line)}</div>`).join("")}</div>`;
+  if(!r.days.length&&!r.errs.length) h+=`<div class="note">沒有找到可以匯入的事項。</div>`;
+  r.days.forEach(d=>{ const dd=parse(d.date);
+    h+=`<div class="imp-day">${md(d.date)} 週${DOW[dd.getDay()]}</div>`;
+    d.pers.forEach(p=>{
+      h+=`<div class="sec-h"><b>${p.label}</b>${p.over?`<span class="imp-warn">會有 ${p.total} 件，超過上限 ${maxPer()} 件</span>`:`<span>新增 ${p.add} 件</span>`}</div><div class="group">`+
+        p.items.map(i=>`<div class="row"><span class="check"${i.skip?' style="border-style:dashed"':""}></span><span class="txt${i.skip?" moved":""}">${esc(i.t)}${i.skip?`<span class="pill">已存在，略過</span>`:""}</span></div>`).join("")+`</div>`;
+    });
+  });
+  if(r.days.some(d=>d.pers.some(p=>p.over))) h+=`<div class="note">有時段會超過上限。還是可以匯入，之後再用「放下」或「排入」別天調整就好。</div>`;
+  h+=r.add?`<button class="bigbtn" data-sact="impDo">匯入 ${r.add} 件</button>`:"";
+  return h;
+}
+function refreshSheet(){ if(!sheetCtx) return; const fn={sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet}[sheetCtx.kind];
   const keep=document.getElementById("editinput"); if(keep) sheetCtx.t=keep.value;
+  const imp=document.getElementById("imptext"); if(imp) sheetCtx.text=imp.value;
   sheet.innerHTML=`<div class="grab"></div>`+fn(); }
 
 sheet.addEventListener("click",e=>{
   const b=e.target.closest("[data-sact]"); if(!b||!sheetCtx) return; const a=b.dataset.sact, c=sheetCtx;
   if(a==="close") return closeSheet();
+  if(a==="impPreview"){ c.text=(document.getElementById("imptext")||{}).value||""; c.prev=parseImport(c.text); refreshSheet();
+    const f=sheet.querySelector(".imp-err,.imp-day"); if(f) f.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  if(a==="impDo"){ c.text=(document.getElementById("imptext")||{}).value||c.text; const r=parseImport(c.text); if(!r.add) return;
+    const dates=r.days.filter(d=>d.add).map(d=>d.date), snap=snapDays(dates);
+    r.days.forEach(d=>{ if(!d.add) return; mutate(d.date,x=>{ d.pers.forEach(p=>p.items.forEach(i=>{ if(!i.skip) (x[p.k]=x[p.k]||[]).push({id:rid(),t:i.t,done:false}); })); },{rerender:false}); });
+    closeSheet(); render(); showUndo(`已匯入 ${r.add} 件`,snap); return; }
   if(a==="date"){c.date=b.dataset.d;return refreshSheet();}
   if(a==="per"){c.per=b.dataset.k;return refreshSheet();}
   if(a==="copySum"){ copyText(c.text).then(()=>toast("已複製，貼到 Claude 對話")).catch(()=>{const t=document.getElementById("sumtext");if(t){t.removeAttribute("readonly");t.focus();t.select();}toast("請長按文字 → 全選 → 拷貝");}); return; }
@@ -919,7 +1017,7 @@ document.addEventListener("click",e=>{
   if(a==="habitEdit"){const x=S.settings.habits.find(y=>y.k===b.dataset.k);
     openSheet("",{kind:"habit",k:x?x.k:null,label:x?x.label:"",sub:x?x.sub||"":""});refreshSheet();return;}
   if(a==="setMax"){S.settings.maxPer=+b.dataset.n;saveSettings();render();return;}
-  if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;if(cy.on&&!cy.start)cy.start=todayStr();saveSettings();render();return;}
+  if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;saveSettings();render();return;}
   if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
   if(a==="overBack"){overBack();return;}
   if(a==="overEdit"){S.sel=S.overDay;S.overDay=null;S.tab="plan";ls.set("tab","plan");render();window.scrollTo(0,0);return;}
@@ -935,6 +1033,7 @@ document.addEventListener("click",e=>{
     openSheet("",{kind:"sched",t:it.t,id:it.id,from:b.dataset.from,fromPer:b.dataset.per,per:b.dataset.per,date:S.sel});refreshSheet();return;}
   if(a==="feelAdd"){const f=b.dataset.f;openSheet("",{kind:"tags",f,k:FEEL[f].tagKey});refreshSheet();return;}
   if(a==="chip"){const f=b.dataset.f,v=b.dataset.v;mutate(S.sel,d=>{d[f]=d[f]===v?null:v;});return;}
+  if(a==="import"){openSheet("",{kind:"import",text:"",prev:null});refreshSheet();return;}
   if(a==="summary"){const text=weekSummary(S.sel);const d0=parse(S.sel);const mon=addDays(S.sel,-((d0.getDay()+6)%7));
     openSheet("",{kind:"summary",text,mon});refreshSheet();
     copyText(text).then(()=>toast("已複製本週摘要")).catch(()=>{});return;}
@@ -966,7 +1065,12 @@ document.addEventListener("change",e=>{
   if(key){ let v=e.target.value; const st=S.settings;
     if(key==="appName"){ v=v.trim(); st.appName=v||DEFAULTS.appName; applyTitle(); }
     else if(key==="sleepGoal.at"||key==="sleepGoal.wake"){ st.sleepGoal[key.split(".")[1]]=v; }
-    else if(key==="cycle.start"){ if(v) st.cycle.start=v; }
+    else if(key==="cycle.start"){ if(v){ const c=st.cycle, t=todayStr(); if(v>t){ toast("還沒到的日子不能記錄"); e.target.value=c.start; return; }
+        // 改最近一次的第 1 天：那一段整段搬到新日期（天數不變，不超過今天）
+        const rs=cycleRuns(), last=rs[rs.length-1], n=last?last.len:5, m=new Set(c.marks);
+        if(last) for(let d=last.start;d<=last.end;d=addDays(d,1)) m.delete(d);
+        for(let k=0;k<n;k++){ const d=addDays(v,k); if(d>t) break; m.add(d); }
+        c.marks=[...m].sort(); syncStarts(c); } }
     else if(key==="cycle.len"){ const n=Math.round(+v); if(n>=15&&n<=60) st.cycle.len=n; else { toast("請填 15 到 60 天"); e.target.value=st.cycle.len; return; } }
     saveSettings(); setTimeout(()=>{ if(!isEditing()) render(); },50); return; }
   const f=e.target.dataset&&e.target.dataset.f; if(f==="sleepAt"||f==="wakeAt"){const v=e.target.value;mutate(S.sel,d=>{d[f]=v;},{rerender:false});}
@@ -1190,6 +1294,7 @@ function showUndo(msg,snap){
   bar.innerHTML=`<span>${esc(msg)}</span><button data-undo>復原</button>`;
   bar.classList.add("show"); clearTimeout(undoT);
   bar.querySelector("[data-undo]").onclick=()=>{ hideUndo();
+    if(typeof snap==="function"){ snap(); toast("已復原"); return; }
     Object.keys(snap).forEach(date=>{ const b=snap[date];
       mutate(date,d=>{ Object.keys(d).forEach(k=>delete d[k]); Object.assign(d,b||blank(date)); },{rerender:false}); });
     render(); toast("已復原"); };
@@ -1223,6 +1328,69 @@ document.addEventListener("touchend",()=>{
   setTimeout(()=>{ app.style.transition=""; app.style.transform=""; app.classList.remove("swiping"); b.under.remove(); if(go) overBack(); },250);
 });
 
+// ---------- 上排日期長按：整週變成直立小開關，標記每天是不是月經中（像 iOS 經期追蹤） ----------
+// 長按日期 → 整排日期下方長出開關（小點變成開關、下面內容順勢往下擠）。圓鈕在上＝月經中（橘），在下＝沒有（顯示那天的週期顏色）
+// 長按後不放開直接往上／往下滑，就切換那一天；放開後開關留著，其他天可以點一下或上下滑切換；點開關以外的地方收起來
+// 還沒到的日子只顯示推估，不能切換
+let CM=null; const CM_MS=450, TG_TRAVEL=28, TG_ON="#EF8660";
+function tgState(s){ const cy=S.settings.cycle, mk=new Set(cy.marks), on=mk.has(s), fut=s>todayStr();
+  const p=phaseOf(s), off=on?(mk.delete(s),phaseOf(s,mk)):p;
+  return {on:on||(fut&&!!p&&p.k==="men"), off:off&&off.k!=="men"?off.c:"var(--p-lut)", fut}; }
+function tgKnob(pos,k){ return `transform:translateY(${(1-pos)*TG_TRAVEL}px);background:${pos>=.5?TG_ON:k.off}`; }
+function cmShow(on){ const w=document.getElementById("week"); if(!w) return; w.classList.remove("cm-static"); void w.offsetWidth; w.classList.toggle("cm-on",on); }
+function cmOpen(){
+  const c=CM; c.btn.classList.remove("pressing");
+  c.open=true; eatClick=true; c.pi=[...c.btn.parentNode.querySelectorAll(".wd")].indexOf(c.btn);
+  const w=document.getElementById("week");
+  // 開關照長按的那天往兩邊依序長出來
+  c.btn.parentNode.querySelectorAll(".tg").forEach((t,i)=>t.style.setProperty("--i",Math.abs(i-c.pi)));
+  w.classList.remove("cm-static"); void w.offsetWidth; w.classList.add("cm-on");
+  if(navigator.vibrate) try{navigator.vibrate(10)}catch(_){}
+  const t=c.btn.parentNode.querySelector(`.tg[data-d="${c.d}"]`);
+  if(t&&c.d<=todayStr()) tgGrab(t,c.lastY); else c.act=null;
+}
+function cmClose(){ if(!CM) return; clearTimeout(CM.timer); if(CM.btn) CM.btn.classList.remove("pressing");
+  const was=CM.open; CM=null; if(was) cmShow(false); }
+function tgGrab(t,y){ const k=tgState(t.dataset.d), knob=t.firstChild;
+  CM.act={d:t.dataset.d,el:t,knob,k,was:k.on,p:k.on?1:0,p0:k.on?1:0,y0:y,moved:false}; CM.held=true; }
+function tgPaint(p){ const a=CM.act; a.p=Math.max(0,Math.min(1,p)); a.knob.style.cssText=tgKnob(a.p,a.k); }
+function tgMove(y){ const a=CM&&CM.act; if(!a||!CM.held) return; const dy=y-a.y0; if(Math.abs(dy)>4) a.moved=true;
+  a.knob.style.transition="none"; tgPaint(a.p0-dy/TG_TRAVEL); }   // 往上＝月經中
+function tgRelease(){ const a=CM&&CM.act; if(!a) return; CM.held=false; CM.act=null; setTimeout(()=>{eatClick=false;},400);
+  const on=a.moved?a.p>=.5:!a.was;    // 沒滑＝點一下，直接切換
+  a.knob.style.transition=""; CM.act=a; tgPaint(on?1:0); CM.act=null;
+  if(on!==a.was) setTimeout(()=>tgApply(a.d,on),200); }
+function tgApply(d,on){
+  const cy=S.settings.cycle, prev=clone(cy), m=new Set(cy.marks);
+  if(on){ m.add(d); cy.on=true; } else m.delete(d);
+  cy.marks=[...m].sort(); syncStarts(cy); saveSettings(); render();
+  showUndo(on?`${md(d)} 標為月經中，已重新計算`:`已取消 ${md(d)} 的月經`,()=>{ S.settings.cycle=prev; saveSettings(); render(); });
+}
+document.addEventListener("pointerdown",e=>{
+  if(sheetCtx||(e.pointerType==="mouse"&&e.button!==0)) return;
+  if(CM&&CM.open){
+    const t=e.target.closest("#week.cm-on .tg");
+    if(!t){ cmClose(); eatClick=true; setTimeout(()=>{eatClick=false;},400); return; }   // 點開關以外：收起來
+    if(t.dataset.d>todayStr()){ toast("還沒到的日子不能記錄"); return; }
+    eatClick=true; tgGrab(t,e.clientY); return; }
+  const b=e.target.closest("#week .wd"); if(!b) return;
+  cmClose(); b.classList.add("pressing");
+  CM={d:b.dataset.d,btn:b,x:e.clientX,y:e.clientY,lastY:e.clientY,open:false,timer:setTimeout(()=>{ if(CM&&CM.btn===b) cmOpen(); },CM_MS)};
+},true);
+document.addEventListener("pointermove",e=>{
+  if(!CM) return; CM.lastY=e.clientY;
+  if(!CM.open){ if(Math.hypot(e.clientX-CM.x,e.clientY-CM.y)>10) cmClose(); return; }
+  tgMove(e.clientY);
+});
+document.addEventListener("touchmove",e=>{ if(CM&&CM.open&&CM.held){ e.preventDefault(); tgMove(e.touches[0].clientY); } },{passive:false});
+document.addEventListener("pointerup",()=>{
+  if(!CM) return;
+  if(!CM.open){ cmClose(); return; }
+  if(CM.held) tgRelease(); else setTimeout(()=>{eatClick=false;},400);
+});
+document.addEventListener("pointercancel",()=>{ if(CM&&!CM.open) cmClose(); else if(CM&&CM.act){ const a=CM.act; CM.held=false; CM.act=null; a.knob.style.cssText=tgKnob(a.was?1:0,a.k); } });
+document.addEventListener("contextmenu",e=>{ if(e.target.closest("#week")) e.preventDefault(); });
+
 // ---------- 水平滑動：週列（拖整排日期）＋計畫頁內容（換前後一天） ----------
 // 判斷方式參考 iOS：先移動超過 10px 且明顯是橫向才接手；放開時滑超過 1/4 寬（週列）或 70px（內容），或滑得夠快，就換過去
 let HS=null, openRow=null; const SW_W=84;
@@ -1239,7 +1407,7 @@ document.addEventListener("touchstart",e=>{
   Object.assign(HS,{x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0});
 },{passive:true});
 document.addEventListener("touchmove",e=>{
-  if(!HS) return; if(DR||SL){HS=null;return;}
+  if(!HS) return; if(DR||SL||(CM&&CM.open)){HS=null;return;}
   const t=e.touches[0], dx=t.clientX-HS.x, dy=t.clientY-HS.y;
   if(!HS.on){ if(Math.hypot(dx,dy)<10) return; if(Math.abs(dx)<Math.abs(dy)*1.3){HS=null;return;}
     if(HS.kind==="row"&&dx>0&&!HS.open){ const db=document.getElementById("dayBody"); if(!db){HS=null;return;} HS.kind="day"; HS.el=db; }

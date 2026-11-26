@@ -70,6 +70,13 @@ input,textarea{font:inherit;color:inherit}
 /* sections */
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:18px 32px 7px;font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.2px}
 .sec-h b{font-weight:600;color:var(--label);font-size:15px;text-transform:none;letter-spacing:0}
+/* 計畫頁的靈感：預設收合，點標題列的三角形展開（高度用動畫） */
+.ideas-h{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ideas-h .tri{display:inline-block;margin-left:6px;vertical-align:middle;transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+.ideas-h.open .tri{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.3,1)}
+.fold.open{grid-template-rows:1fr}
+.fold>div{overflow:hidden;min-height:0}
 .sec-f{padding:7px 32px 0;font-size:13px;color:var(--label2);line-height:1.4}
 .group{margin:0 16px;background:var(--card);border-radius:12px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;position:relative}
@@ -244,7 +251,7 @@ const DOW=["日","一","二","三","四","五","六"];
 // 個人設定都存在雲端 settings（設定頁可改），這裡是沒設定時的預設值
 const DEFAULTS={appName:"計畫日記",maxPer:3,
   habits:[{k:"sleep",label:"早睡",sub:""},{k:"move",label:"運動",sub:""},{k:"read",label:"閱讀",sub:""}],
-  cycle:{on:false,start:"",len:28,starts:[],marks:[]},sleepGoal:{at:"",wake:""},projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
+  cycle:{on:false,start:"",len:28,starts:[],marks:[]},sleepGoal:{at:"",wake:""},ideas:[],projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
 const PULL_MS=60000;
 
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -304,6 +311,7 @@ function normSettings(o){const x=Object.assign(clone(DEFAULTS),o&&typeof o==="ob
       let st=Array.isArray(c.starts)?c.starts.filter(isYmd):[]; if(!st.length&&isYmd(c.start)) st=[c.start]; st=[...new Set(st)].sort();
       const t=todayStr(); mk=[]; st.forEach((a,k)=>{ for(let n=0;n<5;n++){ const d=addDays(a,n); if(d>t||(st[k+1]&&d>=st[k+1])) break; mk.push(d); } }); }
     c.marks=[...new Set(mk)].sort(); syncStarts(c); }
+  x.ideas=Array.isArray(x.ideas)?x.ideas.filter(i=>i&&i.id&&typeof i.t==="string"):[];
   x.sleepGoal=Object.assign({at:"",wake:""},x.sleepGoal&&typeof x.sleepGoal==="object"?x.sleepGoal:{});
   x.maxPer=Math.max(1,Math.min(9,+x.maxPer||3)); return x;}
 function syncStarts(c){ c.starts=cycleRuns(new Set(c.marks)).map(r=>r.start); c.start=c.starts[c.starts.length-1]||""; }
@@ -511,6 +519,22 @@ const plusSvg=(n,c,w)=>`<svg width="${n}" height="${n}" viewBox="0 0 12 12" styl
 const greenCheck=`<svg width="18" height="14" viewBox="0 0 13 10" aria-label="有做到"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const trashSvg=`<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4h13M6 4V2.5h4V4M3 4l.8 11.6a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L13 4M6.3 7.5v6M9.7 7.5v6"/></svg>`;
 const checkSvg=`<svg width="13" height="10" viewBox="0 0 13 10"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="var(--on-tint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// ---------- 靈感：突然想做、還不確定哪天做的事（存在設定的 ideas，只在「今天」的計畫頁和日記頁出現） ----------
+function ideasSection(onPlan){
+  if(S.sel!==todayStr()) return "";
+  const list=S.settings.ideas;
+  const open=!onPlan||S.ideasOpen||S.adding==="idea";
+  const tri=`<svg class="tri" width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="M1.2 1.2h8.6L5.5 6.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  let h=onPlan?`<div class="sec-h ideas-h ${open?"open":""}" data-act="ideasToggle" role="button" aria-expanded="${open}"><b>靈感</b><span>${list.length?`${list.length} 個`:""}${tri}</span></div><div class="fold ${open?"open":""}" id="ideasFold"><div>`
+    :`<div class="sec-h"><b>靈感</b>${list.length?`<span>${list.length} 個</span>`:""}</div>`;
+  h+=`<div class="group" data-ideagroup>`;
+  list.forEach(it=>{ h+=`<div class="row plain carry idea"${onPlan?" data-drag data-idea data-swipe":""} data-id="${it.id}">${onPlan?swDel(it.id).replace('data-act="swDel"','data-act="ideaDel"'):""}<span class="bullet">•</span><span class="txt" data-act="ideaEdit" data-id="${it.id}">${esc(it.t)}</span>
+    <button class="btn-s" data-act="ideaSched" data-id="${it.id}">排入</button></div>`; });
+  if(S.adding==="idea") h+=`<div class="row"><span class="bullet" style="width:24px;display:flex;justify-content:center;color:var(--tint)">•</span><input class="inl" id="addinput" data-per="idea" placeholder="突然想做的事" enterkeyhint="done" autocomplete="off"></div>`;
+  else h+=`<button class="row add" style="width:100%" data-act="add" data-per="idea"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增</span></button>`;
+  return h+`</div><div class="sec-f">${onPlan?"想到就先記下來，不用決定哪天做。長按可以拖進時段，或按「排入」選一天。":"想到就先記下來，不用決定哪天做。"}</div>${onPlan?"</div></div>":""}`;
+}
+function ideaToItem(it){ return {id:rid(),t:it.t,done:false,idea:true,ideaAt:it.at||Date.now()}; }
 const swDel=(id,date)=>`<button class="swipe-del" data-act="swDel" data-id="${id}"${date?` data-date="${date}"`:""} aria-label="刪除"><span class="trash-btn">${trashSvg}</span></button>`;
 function renderPlan(){
   const day=getDay(S.sel); const t=todayStr();
@@ -524,6 +548,7 @@ function renderPlan(){
       <button class="btn-s" data-act="sched" data-from="${c.from}" data-per="${c.per}" data-id="${c.id}">排入</button></div>`});
     h+=`</div><div class="sec-f">長按可以直接拖到下面的時段；或按「排入」選別天、放下。放下也是一種完成。</div>`;
   }
+  h+=ideasSection(true);
   PERIODS.forEach(([k,label])=>{
     const items=day[k]||[]; const active=items.filter(i=>!i.movedTo);
     h+=`<div class="sec-h"><b>${label}</b><span>${active.filter(i=>i.done).length}/${active.length||0}</span></div><div class="group" data-pergroup="${k}">`;
@@ -610,6 +635,7 @@ function renderDiary(){
   h+=`<div class="sec-h"><b>日記</b><span data-status></span></div><div class="group">
     <textarea class="diary" id="diary" placeholder="今天發生了什麼？一句話也可以。">${esc(d.diary||"")}</textarea></div>
     <div class="sec-f">自動儲存。跟計畫不一樣不是失敗，是資料。</div>`;
+  h+=ideasSection(false);
   return h;
 }
 // 總覽那天顯示的 emoji：心情和身體裡，程度（slider）最高的那一個；一樣高時心情優先
@@ -799,13 +825,13 @@ function schedSheet(){
    <div class="sec-h" style="padding-left:16px">時段</div>${segPer(c.per)}
    ${capNote(c.date,c.per)}
    <button class="bigbtn" data-sact="doSched">排進去</button>
-   <button class="bigbtn danger" data-sact="drop">放下</button>`;
+   ${c.idea?"":`<button class="bigbtn danger" data-sact="drop">放下</button>`}`;
 }
 function capNote(date,per){const n=(getDay(date)[per]||[]).filter(i=>!i.movedTo).length;
   return n>=maxPer()?`<div class="note">那個時段已經有 ${n} 件了，還是可以排，但要確定真的做得完喔。</div>`:"";}
 function editSheet(){
   const c=sheetCtx;
-  if(c.origPer==="side") return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>意外完成</h3><button class="link" style="font-weight:600" data-sact="saveEdit">完成</button></div>
+  if(c.origPer==="side"||c.origPer==="idea") return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>${c.origPer==="idea"?"靈感":"意外完成"}</h3><button class="link" style="font-weight:600" data-sact="saveEdit">完成</button></div>
    <div class="field"><input id="editinput" value="${esc(c.t)}" enterkeyhint="done"></div>
    <button class="bigbtn danger" data-sact="delete">刪除</button>`;
   return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>編輯事項</h3><button class="link" style="font-weight:600" data-sact="saveEdit">完成</button></div>
@@ -846,7 +872,7 @@ function weekSummary(sel){
         if(it.movedTo==="dropped") mark="[放下]";
         else if(it.movedTo) mark="[順延到 "+md(it.movedTo)+"]";
         else { total++; if(it.done){done++;mark="[完成]";} else mark="[沒勾]"; }
-        lines.push(`  - ${mark} ${it.t}${it.from?`（從 ${md(it.from)} 順延來）`:""}`);
+        lines.push(`  - ${mark} ${it.t}${it.from?`（從 ${md(it.from)} 順延來）`:""}${it.idea?`（從靈感排進來${it.ideaAt?`，${md(ymd(new Date(it.ideaAt)))} 想到的`:""}）`:""}`);
       });
     });
     const side=day.side||[];
@@ -864,6 +890,8 @@ function weekSummary(sel){
     if(lines.length===1) lines.push("- （沒有紀錄）");
     out.push(lines.join("\n"));
   }
+  const ideasW=S.settings.ideas.filter(i=>{ const d=ymd(new Date(i.at||0)); return d>=mon&&d<=sun; });
+  if(ideasW.length) out.push(["## 這週記下、還沒排的靈感",...ideasW.map(i=>`- ${md(ymd(new Date(i.at)))}：${i.t}`)].join("\n"));
   return `# ${S.settings.appName} · ${md(mon)}–${md(sun)} 週摘要\n\n事項完成 ${done}/${total}（順延、放下的不算；意外完成另外列）；心情和身體後面的 % 是程度（越高越強烈）\n\n`+out.join("\n\n")+"\n";
 }
 function summarySheet(){
@@ -945,6 +973,13 @@ sheet.addEventListener("click",e=>{
   if(a==="date"){c.date=b.dataset.d;return refreshSheet();}
   if(a==="per"){c.per=b.dataset.k;return refreshSheet();}
   if(a==="copySum"){ copyText(c.text).then(()=>toast("已複製，貼到 Claude 對話")).catch(()=>{const t=document.getElementById("sumtext");if(t){t.removeAttribute("readonly");t.focus();t.select();}toast("請長按文字 → 全選 → 拷貝");}); return; }
+  if(a==="doSched"&&c.idea){
+    const it=S.settings.ideas.find(i=>i.id===c.id); if(!it) return closeSheet();
+    const prev=clone(S.settings.ideas), snap=snapDays([c.date]);
+    mutate(c.date,d=>{(d[c.per]=d[c.per]||[]).push(ideaToItem(it));},{rerender:false});
+    S.settings.ideas=S.settings.ideas.filter(i=>i.id!==c.id); saveSettings();
+    closeSheet(); render(); showUndo(`已排到 ${md(c.date)} ${perLabel(c.per)}`,()=>{ restoreSnap(snap); S.settings.ideas=prev; saveSettings(); render(); }); return;
+  }
   if(a==="doSched"||a==="drop"){
     const drop=a==="drop";
     const src=(getDay(c.from)[c.fromPer]||[]).find(i=>i.id===c.id)||{};
@@ -952,6 +987,12 @@ sheet.addEventListener("click",e=>{
     if(!drop) mutate(c.date,d=>{(d[c.per]=d[c.per]||[]).push(schedItem(src,c.from,c.fromPer));},{rerender:false});
     mutate(c.from,d=>{const it=(d[c.fromPer]||[]).find(i=>i.id===c.id); if(it){ it.movedTo=drop?"dropped":c.date; if(drop) it.droppedAt=Date.now(); }});
     closeSheet(); showUndo(drop?"已放下":`已排到 ${md(c.date)} ${perLabel(c.per)}`,snap); return;
+  }
+  if(c.origPer==="idea"&&(a==="saveEdit"||a==="delete")){
+    const v=a==="delete"?"":(document.getElementById("editinput").value||"").trim(), prev=clone(S.settings.ideas);
+    if(v) S.settings.ideas=S.settings.ideas.map(i=>i.id===c.id?Object.assign({},i,{t:v}):i);
+    else S.settings.ideas=S.settings.ideas.filter(i=>i.id!==c.id);
+    saveSettings(); closeSheet(); render(); if(!v) showUndo("已刪除",()=>{ S.settings.ideas=prev; saveSettings(); render(); }); return;
   }
   if(a==="saveEdit"||a==="moveEdit"){
     const v=(document.getElementById("editinput").value||"").trim();
@@ -1021,6 +1062,15 @@ document.addEventListener("click",e=>{
   if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
   if(a==="overBack"){overBack();return;}
   if(a==="overEdit"){S.sel=S.overDay;S.overDay=null;S.tab="plan";ls.set("tab","plan");render();window.scrollTo(0,0);return;}
+  if(a==="ideasToggle"){ S.ideasOpen=!S.ideasOpen; b.classList.toggle("open",S.ideasOpen); b.setAttribute("aria-expanded",S.ideasOpen);
+    const f=document.getElementById("ideasFold"); if(f) f.classList.toggle("open",S.ideasOpen); return; }
+  if(a==="ideaDel"){ const id=b.dataset.id, prev=clone(S.settings.ideas); openRow=null;
+    S.settings.ideas=S.settings.ideas.filter(i=>i.id!==id); saveSettings(); render();
+    showUndo("已刪除",()=>{ S.settings.ideas=prev; saveSettings(); render(); }); return; }
+  if(a==="ideaEdit"){ const it=S.settings.ideas.find(i=>i.id===b.dataset.id); if(!it) return;
+    openSheet("",{kind:"edit",t:it.t,id:it.id,origPer:"idea",per:"idea",date:S.sel});refreshSheet();return;}
+  if(a==="ideaSched"){ const it=S.settings.ideas.find(i=>i.id===b.dataset.id); if(!it) return;
+    openSheet("",{kind:"sched",idea:true,t:it.t,id:it.id,per:"am",date:S.sel});refreshSheet();return;}
   if(a==="swDel"){ const id=b.dataset.id, date=b.dataset.date||S.sel, snap=snapDays([date]); openRow=null;
     mutate(date,d=>{ PERIODS.forEach(([k])=>{ d[k]=(d[k]||[]).filter(i=>i.id!==id); }); if(d.side) d.side=d.side.filter(i=>i.id!==id); });
     showUndo("已刪除",snap); return; }
@@ -1040,6 +1090,7 @@ document.addEventListener("click",e=>{
 });
 function commitAdd(input,keepOpen){
   const v=input.value.trim(), k=input.dataset.per; input.value="";
+  if(k==="idea"){ if(v){ S.settings.ideas.push({id:rid(),t:v,at:Date.now()}); saveSettings(); } S.adding=keepOpen&&v?"idea":null; render(); return; }
   if(v){ mutate(S.sel,d=>{(d[k]=d[k]||[]).push({id:rid(),t:v,done:false});},{rerender:false}); }
   const n=(getDay(S.sel)[k]||[]).filter(i=>!i.movedTo).length;
   S.adding=(keepOpen&&v&&(k==="side"||n<maxPer()))?k:null; render();
@@ -1207,7 +1258,7 @@ document.addEventListener("touchmove",e=>{ if(DR) e.preventDefault(); },{passive
 document.addEventListener("click",e=>{ if(eatClick){ e.stopPropagation(); e.preventDefault(); eatClick=false; } },true);
 function startDrag(row,y){
   dpress=null; eatClick=true;
-  const kind=row.hasAttribute("data-carry")?"carry":"item";
+  const kind=row.hasAttribute("data-idea")?"idea":row.hasAttribute("data-carry")?"carry":"item";
   // 從順延排進來的事，可以拖回「順延」退回去；順延區不在畫面上時，臨時放一個
   if(kind==="item"&&row.dataset.fromid&&!app.querySelector("[data-carrygroup]")){
     const first=app.querySelector("[data-pergroup]"); const hd=first&&first.previousElementSibling;
@@ -1234,6 +1285,7 @@ function moveDrag(y){
   const groups=[...app.querySelectorAll("[data-pergroup]")]; if(!groups.length) return;
   const cg=app.querySelector("[data-carrygroup]");
   if(cg&&(DR.kind==="carry"||DR.row.dataset.fromid)) groups.unshift(cg);
+  const ig=app.querySelector("[data-ideagroup]"); if(ig&&DR.kind==="idea") groups.unshift(ig);   // 拖回靈感＝取消
   // 找手指所在（或最近）的時段
   let g=groups[0], best=Infinity;
   groups.forEach(x=>{ const r=x.getBoundingClientRect(); const d=y<r.top?r.top-y:(y>r.bottom?y-r.bottom:0); if(d<best){best=d;g=x;} });
@@ -1266,6 +1318,16 @@ function endDrag(){
       return showUndo(`已排到${perLabel(k)}`,snap);
     }
     if(kind==="carry") return render();
+    // 靈感 → 今天某個時段：排進去
+    if(kind==="idea"){
+      const it=S.settings.ideas.find(i=>i.id===row.dataset.id);
+      if(!it||!dest||!dest.dataset.pergroup) return render();
+      const k=dest.dataset.pergroup, prev=clone(S.settings.ideas), snap=snapDays([S.sel]), item=ideaToItem(it);
+      mutate(S.sel,d=>{ const all={}; PERIODS.forEach(([p])=>(d[p]||[]).forEach(x=>all[x.id]=x)); all[it.id]=item;
+        PERIODS.forEach(([p])=>{ if(now[p]) d[p]=now[p].map(id=>all[id]).filter(Boolean); }); },{rerender:false});
+      S.settings.ideas=S.settings.ideas.filter(i=>i.id!==it.id); saveSettings(); render();
+      return showUndo(`已排到${perLabel(k)}`,()=>{ restoreSnap(snap); S.settings.ideas=prev; saveSettings(); render(); });
+    }
     // 從順延排進來的事 → 拖回順延：退回去
     if(dest&&dest.hasAttribute("data-carrygroup")){
       const id=row.dataset.id, d0=getDay(S.sel); let it=null; PERIODS.forEach(([p])=>{ const x=(d0[p]||[]).find(i=>i.id===id); if(x) it=x; });
@@ -1288,6 +1350,8 @@ function schedItem(src,from,fper){ return {id:rid(),t:src.t,done:false,from,from
 const perLabel=k=>(PERIODS.find(p=>p[0]===k)||[,""])[1];
 // ---------- 復原：底部出現「復原」，幾秒內按一下就回到操作前 ----------
 function snapDays(dates){ const o={}; [...new Set(dates)].forEach(d=>{ o[d]=S.days[d]?clone(S.days[d]):null; }); return o; }
+function restoreSnap(snap){ Object.keys(snap).forEach(date=>{ const b=snap[date];
+  mutate(date,d=>{ Object.keys(d).forEach(k=>delete d[k]); Object.assign(d,b||blank(date)); },{rerender:false}); }); }
 let undoT=null;
 function showUndo(msg,snap){
   const bar=document.getElementById("undo");

@@ -9,7 +9,7 @@ export async function onRequestPut({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "bad_json" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_body" }, 400);
   const text = JSON.stringify(body);
-  if (text.length > 50000) return json({ error: "too_large" }, 413);
+  if (text.length > 200000) return json({ error: "too_large" }, 413);
   await env.DB.prepare(
     "INSERT INTO settings (key, body, updated_at) VALUES ('app', ?1, ?2) " +
     "ON CONFLICT(key) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at"

@@ -1,5 +1,5 @@
 // 快取 App 外殼：有網路就拿最新版（所以改版後重開就是新版），沒網路才用快取。/api 一律不快取。
-const CACHE = "tekyu-shell-v2";
+const CACHE = "tekyu-shell-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

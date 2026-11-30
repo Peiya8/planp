@@ -42,6 +42,12 @@ input,textarea{font:inherit;color:inherit}
 .link:disabled{opacity:.35}
 .title{padding:2px 16px 0;font-size:34px;font-weight:700;letter-spacing:.3px}
 .subtitle{padding:2px 16px 10px;color:var(--label2);font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lnk.inline{display:inline;margin:0 0 0 6px;padding:0;color:var(--tint);font-size:inherit;font-weight:600;background:none;border:0}
+.privacy .tip{display:flex;text-align:left;margin:0 0 10px;padding:14px;background:var(--card);border-radius:12px;font-size:16px;line-height:1.45}
+.privacy .tip .s{color:var(--label2);font-size:14px;margin-top:3px}
+.lock.privacy{justify-content:flex-start;padding-top:max(28px,env(safe-area-inset-top))}
+.lock.privacy h1{margin-bottom:16px}
+.lock.privacy .tip{margin:0 16px 10px}
 .phase-btn{padding:0;background:none;border:0;font:inherit;cursor:pointer;vertical-align:baseline}
 .phase-tip{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer}
 .phase-tip .more{color:var(--tint);margin-left:6px;white-space:nowrap}
@@ -132,6 +138,7 @@ input,textarea{font:inherit;color:inherit}
 .slcard-name{font-size:13px;color:var(--label2);margin-bottom:18px;text-align:center}
 .slcard .feel-track{margin:0 10px}
 .chip.addtag{background:transparent;border:1px dashed var(--label3);color:var(--label2);padding:0;width:44px;height:34px;display:inline-flex;align-items:center;justify-content:center}
+.chip.addtag.wide{width:auto;padding:0 12px;white-space:nowrap}
 .chip.on{background:var(--tint);color:var(--on-tint);font-weight:600}
 .times{display:flex;gap:10px;align-items:center;padding:10px 16px}
 .times label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--label2)}
@@ -269,6 +276,9 @@ textarea.summary{display:block;width:calc(100% - 32px);margin:10px 16px 0;height
 "use strict";
 const PERIODS=[["am","上午"],["pm","下午"],["ev","晚上"]];
 const MOODS=["😊 好","😐 普通","😣 低落","🥰 充滿感恩"];
+// 更多內建心情：沒選時只列上面 4 個常用的，這些放在「＋」裡
+const MOODS_MORE=["😄 快樂","😆 喜悅","😌 平和","☺️ 安心","🌱 充滿希望","🔥 熱情","😎 自信","🦁 勇敢","💗 充滿愛意","😮 敬畏","🥲 懷舊","☁️ 夢幻","🌹 感性","🧐 務實","😵‍💫 著迷",
+  "😰 焦慮","😔 內疚","😤 慍怒","😒 嫉妒","😶 孤獨","🌧️ 憂鬱","😢 愛哭","🥺 自憐","🙋 渴望被關注","😖 自我厭惡"];
 const BODIES=["💪 有精神","🙂 普通","😮‍💨 累","🤕 不舒服"];
 const SLEEPQ=["😴 睡飽","🙂 還行","🥱 睡不夠","🌀 早醒睡不回去","😵 太晚睡"];
 const DOW=["日","一","二","三","四","五","六"];
@@ -412,7 +422,7 @@ async function api(method,path,body){
   return j;
 }
 // ---------- Plan P：帳號和加密 ----------
-// 密語 →（PBKDF2，在手機上算）→ 登入用的值 auth（伺服器只存它的雜湊）＋ 開鎖用的鑰匙 wrap（不離開手機）
+// 密碼 →（PBKDF2，在手機上算）→ 登入用的值 auth（伺服器只存它的雜湊）＋ 開鎖用的鑰匙 wrap（不離開手機）
 // 真正鎖資料的是隨機的「資料鑰匙」DK；伺服器存的是被 wrap 鎖住的 DK。救援碼也能打開另一份被鎖住的 DK。
 const te=new TextEncoder(), td=new TextDecoder();
 let DK=null;
@@ -522,7 +532,7 @@ async function pull(){
   }finally{pulling=false;}
 }
 function lock(msg){
-  if(MULTI){ // 登入過期（例如在別台裝置換了密語）：回到登入畫面，帳號名稱幫他填好
+  if(MULTI){ // 登入過期（例如在別台裝置換了密碼）：回到登入畫面，帳號名稱幫他填好
     S.passcode=""; DK=null; ls.del("token"); ls.del("dkey"); S.dbState="auth";
     S.au={step:"login",name:ls.get("acct")||"",err:"請再登入一次"}; closeSheet(); render(); return; }
   S.passcode=""; ls.del("passcode"); S.dbState="auth"; S.lockErr=msg||""; closeSheet(); render();
@@ -619,25 +629,27 @@ function renderAuth(force){
     <p style="margin-top:14px">每天只排一點點，做不完也沒關係，<br>沒做完的事會等你決定。</p>
     <button class="bigbtn" type="button" data-au="go" data-s="signup">我有邀請碼</button>
     <button class="bigbtn ghost" type="button" data-au="go" data-s="login">我已經有帳號</button>
-    <div class="hint" style="text-align:center;margin-top:22px">你寫的內容會先在這支手機上鎖起來，才存到雲端。<br>連做這個 App 的 Peiya 也看不到。</div></div>`;
-  else if(st==="signup") h=form(`<h1>建立帳號</h1><p>想一句只有你知道的「密語」，<br>它是打開你資料的鑰匙。</p>
+    <div class="hint" style="text-align:center;margin-top:22px">你寫的內容會先在這支手機上鎖起來，才存到雲端。<br>連做這個 App 的 Peiya 也看不到。<button class="lnk inline" type="button" data-au="privacy" data-from="welcome">看更多</button></div></div>`;
+  else if(st==="signup") h=form(`<h1>建立帳號</h1><p>設一組只有你知道的密碼，<br>它是打開你資料的鑰匙。</p>
     ${auField("invite","邀請碼","text","off",noCaps)}
     ${auField("name","帳號名稱（可以用中文）","text","username",noCaps+' maxlength="30"')}
-    ${auField("pass","密語（至少 8 個字，可以是一句話）","password","new-password")}
-    ${auField("pass2","再輸入一次密語","password","new-password")}
-    <div class="hint">換手機時用帳號名稱和密語登入。密語不會傳到伺服器，忘了沒有人能幫你重設，只能用下一步拿到的救援碼救回來。</div>`,"建立帳號",back("welcome"));
-  else if(st==="login") h=form(`<h1>登入</h1><p>輸入你的帳號名稱和密語。</p>
+    ${auField("pass","密碼（至少 8 個數字／字母／符號）","password","new-password")}
+    ${auField("pass2","再輸入一次密碼","password","new-password")}
+    <div class="hint">換手機時用帳號名稱和密碼登入。密碼不會傳到伺服器，忘了沒有人能幫你重設，只能用下一步拿到的救援碼救回來。<button class="lnk inline" type="button" data-au="privacy" data-from="signup">看更多</button></div>`,"建立帳號",back("welcome"));
+  else if(st==="login") h=form(`<h1>登入</h1><p>輸入你的帳號名稱和密碼。</p>
     ${auField("name","帳號名稱","text","username",noCaps)}
-    ${auField("pass","密語","password","current-password")}`,"登入",
-    `<button class="lnk" type="button" data-au="go" data-s="recover">忘記密語？用救援碼</button>${back("welcome")}`);
+    ${auField("pass","密碼","password","current-password")}`,"登入",
+    `<button class="lnk" type="button" data-au="go" data-s="recover">忘記密碼？用救援碼</button>${back("welcome")}`);
   else if(st==="recover") h=form(`<h1>用救援碼救回</h1><p>輸入帳號名稱，和建立帳號時拿到的救援碼。</p>
     ${auField("name","帳號名稱","text","username",noCaps)}
     ${auField("code","救援碼（例如 AB12-CD34-…）","text","off",'autocapitalize="characters" autocorrect="off" spellcheck="false"')}`,"下一步",back("login"));
-  else if(st==="newpass") h=form(`<h1>設定新的密語</h1><p>救回來了！請設定一個新的密語，<br>之後用它登入。</p>
+  else if(st==="newpass") h=form(`<h1>設定新的密碼</h1><p>救回來了！請設定一個新的密碼，<br>之後用它登入。</p>
     <input type="text" autocomplete="username" value="${esc(a.name||"")}" style="display:none">
-    ${auField("pass","新的密語（至少 8 個字）","password","new-password")}
+    ${auField("pass","新的密碼（至少 8 個數字／字母／符號）","password","new-password")}
     ${auField("pass2","再輸入一次","password","new-password")}`,"完成");
-  else if(st==="code") h=`<div class="lock" data-auk="code"><h1>你的救援碼</h1><p>忘記密語時，只有它能救回你的資料。<br>連 Peiya 也沒辦法幫你找回，請現在存好。</p>
+  else if(st==="privacy") h=`<div class="lock privacy" data-auk="privacy"><h1>你的資料怎麼被保護</h1>
+    ${PRIVACY_HTML}<button class="bigbtn" type="button" data-au="go" data-s="${a.from||"welcome"}">知道了</button></div>`;
+  else if(st==="code") h=`<div class="lock" data-auk="code"><h1>你的救援碼</h1><p>忘記密碼時，只有它能救回你的資料。<br>連 Peiya 也沒辦法幫你找回，請現在存好。</p>
     <div class="reccode">${esc(a.code.slice(0,14))}<br>${esc(a.code.slice(15))}</div>
     <button class="bigbtn ghost" type="button" data-au="copyCode">複製救援碼</button>
     <div class="hint" style="text-align:center">可以截圖，或貼到備忘錄、密碼 App。</div>
@@ -645,12 +657,19 @@ function renderAuth(force){
     <button class="bigbtn" type="button" data-au="codeDone" ${a.saved?"":"disabled"}>下一步</button></div>`;
   app.innerHTML=h;
 }
+const PRIVACY_HTML=[
+  ["先上鎖，再上傳","你寫的計畫、日記、心情，會先在你的手機上用密碼鎖起來，才存到雲端。雲端上只有一串看不懂的亂碼。"],
+  ["鑰匙只在你手上","你的密碼不會傳出去。所以做這個 App 的 Peiya、存放資料的公司，都打不開你的內容。"],
+  ["Peiya 看得到的只有","你的帳號名稱、哪幾天有紀錄（只有日期），和你按「給 Plan P 意見」主動送出的文字。"],
+  ["所以忘記密碼時","沒有人能幫你重設，只能用註冊時拿到的救援碼救回來。請一定要把救援碼存好。"],
+  ["隨時可以離開","在設定頁可以刪除帳號，所有內容會一起刪掉。"]
+].map(([t,d])=>`<div class="tip"><div><b>${t}</b><div class="s">${d}</div></div></div>`).join("");
 function auGo(step,keep){ S.au=Object.assign({name:(S.au||{}).name||""},keep||{},{step}); renderAuth(true); window.scrollTo(0,0); }
 function auErrText(e,step){
   const c=e&&e.code;
   if(c==="bad_invite") return "邀請碼不對，再確認一次";
   if(c==="name_taken") return "這個帳號名稱有人用了，換一個試試";
-  if(c==="bad_login") return step==="recover"?"帳號名稱或救援碼不對":"帳號名稱或密語不對";
+  if(c==="bad_login") return step==="recover"?"帳號名稱或救援碼不對":"帳號名稱或密碼不對";
   if(c==="locked") return `試太多次了，請 ${e.wait||15} 分鐘後再試`;
   if(c==="offline") return "連不上網路，請確認後再試";
   return "出了點問題，請再試一次";
@@ -663,8 +682,8 @@ async function auSubmit(form){
   if(st==="signup"&&!v("invite")) return err("請輸入邀請碼");
   if(["signup","login","recover"].includes(st)&&!nameKey(a.name)) return err("請輸入帳號名稱");
   if(st==="recover"&&normCode(a.code).length!==24) return err("救援碼是 24 個字（不含 -），再確認一次");
-  if(st==="login"&&!pass) return err("請輸入密語");
-  if((st==="signup"||st==="newpass")){ if(pass.length<8) return err("密語至少要 8 個字"); if(pass!==String(a.pass2||"")) return err("兩次輸入的密語不一樣"); }
+  if(st==="login"&&!pass) return err("請輸入密碼");
+  if((st==="signup"||st==="newpass")){ if(pass.length<8) return err("密碼至少要 8 個數字／字母／符號"); if(pass!==String(a.pass2||"")) return err("兩次輸入的密碼不一樣"); }
   a.busy=true; const lbl=btn.textContent; btn.disabled=true; btn.textContent="處理中…"; err("");
   document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   try{
@@ -689,42 +708,47 @@ async function auSubmit(form){
     if(st==="newpass"){
       const salt=rnd(16), k=await keysFrom(await pbkdf(pass,salt),"pw");
       await authApi("repass",{salt:b64(salt),auth:k.auth,wrapped:await seal(k.wrap,a.dk)});
-      a.busy=false; S.au=null; render(); pull(); toast("新的密語設定好了"); return;
+      a.busy=false; S.au=null; render(); pull(); toast("新的密碼設定好了"); return;
     }
   }catch(e){ err(auErrText(e,st)); }
   a.busy=false; if(btn.isConnected){ btn.disabled=false; btn.textContent=lbl; }
 }
 // ---------- Plan P：第一次使用（陽春版 onboarding） ----------
-const newOnb=()=>({step:0,habits:DEFAULTS.habits.map(h=>Object.assign({},h,{on:true})),newHab:"",cyc:false,start:"",len:28});
+const newOnb=()=>({step:0,habits:DEFAULTS.habits.map(h=>Object.assign({},h,{on:true})),newHab:"",cyc:true,start:"",len:28});
 function renderOnb(force){
   document.getElementById("tabbar").style.display="none"; document.body.classList.remove("tab-plan");
   const o=S.onb, key="onb"+o.step;
   if(!force&&app.firstElementChild&&app.firstElementChild.dataset.auk===key) return;
-  let h=`<div class="onb" data-auk="${key}"><div class="topbar">${o.step<2?`<button class="link" data-onb="finish">略過</button>`:""}</div>
-    <div class="dots">${[0,1,2].map(i=>`<i class="${i===o.step?"on":""}"></i>`).join("")}</div>`;
+  let h=`<div class="onb" data-auk="${key}"><div class="topbar">${o.step<3?`<button class="link" data-onb="finish">略過</button>`:""}</div>
+    <div class="dots">${[0,1,2,3].map(i=>`<i class="${i===o.step?"on":""}"></i>`).join("")}</div>`;
   if(o.step===0) h+=`<h2>歡迎來到 Plan P</h2><p>花一分鐘，認識怎麼用。</p>
     ${[["每天分上午、下午、晚上","每個時段最多 3 件。少排一點，比較做得完。"],
        ["沒做完的事會「順延」","晚上 9 點後還沒勾的事，會等你決定：排到別天，或放下。放下也是一種完成。"],
        ["日記和總覽","日記頁記心情、身體和睡眠；總覽可以看每天的完成圈圈。"]]
       .map(([t,s],i)=>`<div class="tip"><b class="n">${i+1}</b><div><b>${t}</b><div class="s">${s}</div></div></div>`).join("")}
     <button class="bigbtn" data-onb="next">下一步</button>`;
-  if(o.step===1) h+=`<h2>想養成哪些習慣？</h2><p>計畫頁每天可以打勾。關掉的不會出現，自己加的按垃圾桶可以拿掉。</p>
-    <div class="group">${o.habits.map((x,i)=>`<div class="row plain"><span class="txt">${esc(x.label)}</span>${x.mine?`<button class="trash-btn" data-onb="rmHab" data-i="${i}" aria-label="移除">${trashSvg}</button>`:`<button class="sw ${x.on?"on":""}" data-onb="hab" data-i="${i}" aria-label="${esc(x.label)}"></button>`}</div>`).join("")}
+  if(o.step===1) h+=`<h2>搭配你自己的 AI</h2><p>Plan P 沒有內建 AI，但可以跟你平常用的 ChatGPT、Claude 一起用。只有你自己按「複製」時，內容才會離開這個 App。</p>
+    ${[["請 AI 幫你排計畫","總覽右上角「匯入計畫」→「複製給 AI 的說明」，貼給 AI 聊聊這幾天想做什麼，再把它排好的計畫貼回來。"],
+       ["請 AI 陪你回顧","總覽右上角「複製本週摘要」，會把這週的計畫、心情、睡眠和日記整理好，貼給 AI 一起看看這週過得怎麼樣。"]]
+      .map(([t,d],i)=>`<div class="tip"><b class="n">${i+1}</b><div><b>${t}</b><div class="s">${d}</div></div></div>`).join("")}
+    <button class="bigbtn" data-onb="next">下一步</button>`;
+  if(o.step===2) h+=`<h2>想養成哪些習慣？</h2><p>計畫頁每天可以打開開關。不需要的按垃圾桶拿掉，也可以自己加。</p>
+    <div class="group">${o.habits.map((x,i)=>`<div class="row plain"><span class="txt">${esc(x.label)}</span><button class="trash-btn" data-onb="rmHab" data-i="${i}" aria-label="移除">${trashSvg}</button></div>`).join("")}
       <div class="row plain"><input class="set-in" data-of="newHab" value="${esc(o.newHab)}" placeholder="自己加一個，例如：喝水" maxlength="20" enterkeyhint="done"><button class="link" data-onb="addHab" style="font-weight:600">新增</button></div></div>
     <button class="bigbtn" data-onb="next">下一步</button>`;
-  if(o.step===2) h+=`<h2>要記錄生理週期嗎？</h2><p>開了之後，日期下面會用小點標出月經期、濾泡期、排卵期和黃體期。</p>
-    <div class="seg"><button class="${o.cyc?"on":""}" data-onb="cyc" data-v="1">要記錄</button><button class="${o.cyc?"":"on"}" data-onb="cyc" data-v="0">先不用</button></div>
+  if(o.step===3) h+=`<h2>要記錄生理週期嗎？</h2><p>開了之後，日期下面會用小點標出月經期、濾泡期、排卵期和黃體期。</p>
+    <div class="seg"><button class="${o.cyc?"on":""}" data-onb="cyc" data-v="1">記錄</button><button class="${o.cyc?"":"on"}" data-onb="cyc" data-v="0">先不用</button></div>
     <div class="sec-f" style="padding-top:0;margin-bottom:14px">生理週期和心情、精力、專注力息息相關。期望透過關照身體週期並掌握其節律，讓我們在這個推崇目標導向的時代，找回自己的步調。</div>
     ${o.cyc?`<div class="group"><div class="row plain"><span class="txt">最近一次第 1 天</span><input class="set-in small" type="date" data-of="start" max="${todayStr()}" value="${esc(o.start)}"></div>
       <div class="row plain"><span class="txt">一輪大約幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-of="len" value="${esc(o.len)}"></div></div>
       <div class="sec-f">不確定可以先空著。之後在計畫頁長按日期，就能標記哪幾天是月經中。</div>`:""}
     <button class="bigbtn" data-onb="finish">開始使用</button>`;
-  h+=`<div class="sec-f" style="text-align:center;padding-top:16px">這些之後都能在「總覽 → 左上角齒輪」改。</div></div>`;
+  h+=`${o.step>=2?`<div class="sec-f" style="text-align:center;padding-top:16px">這些之後都能在「總覽 → 左上角齒輪」改。</div>`:""}</div>`;
   app.innerHTML=h;
 }
 function onbFinish(){
   const o=S.onb, st=S.settings;
-  st.habits=o.habits.filter(x=>x.on).map(({k,label,sub})=>({k,label,sub:sub||""}));
+  st.habits=o.habits.filter(x=>x.on).map(({k,label,sub,emo})=>({k,label,sub:sub||"",emo:emo||"⭐️"}));
   if(o.cyc){ const c=st.cycle; c.on=true; const n=Math.round(+o.len); c.len=n>=15&&n<=60?n:28;
     if(isYmd(o.start)&&o.start<=todayStr()){ const t=todayStr(), mk=new Set(c.marks); for(let k=0;k<5;k++){ const d=addDays(o.start,k); if(d>t) break; mk.add(d); } c.marks=[...mk].sort(); syncStarts(c); } }
   S.onb=null; ls.del("onb"); S.tab="plan"; S.sel=todayStr(); ls.set("tab","plan");
@@ -740,7 +764,8 @@ app.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!composing(e)&&e.target.
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-au],[data-onb]"); if(!b) return;
   const au=b.dataset.au, ob=b.dataset.onb;
-  if(au==="go") return auGo(b.dataset.s);
+  if(au==="go") return auGo(b.dataset.s,b.dataset.s==="signup"||b.dataset.s==="welcome"?Object.assign({},S.au,{err:"",busy:false}):null);
+  if(au==="privacy") return auGo("privacy",Object.assign({},S.au,{from:b.dataset.from,err:""}));
   if(au==="copyCode"){ copyText(S.au.code).then(()=>toast("已複製")).catch(()=>toast("請長按救援碼 → 拷貝")); return; }
   if(au==="codeDone"){ if(!S.au.saved) return; S.au=null; ls.del("rc"); S.onb=newOnb(); ls.set("onb","1"); render(); window.scrollTo(0,0); pull(); return; }
   const o=S.onb; if(!ob||!o) return;
@@ -834,11 +859,11 @@ function renderPlan(){
   return h+`</div>`; // #dayBody
 }
 // ---------- 心情／身體（多選，每個有程度 0~1） ----------
-const FEEL={mood:{label:"心情",opts:MOODS,tagKey:"moodTags",hideKey:"hiddenMood"},body:{label:"身體",opts:BODIES,tagKey:"bodyTags",hideKey:"hiddenBody"}};
+const FEEL={mood:{label:"心情",opts:MOODS,more:MOODS_MORE,tagKey:"moodTags",hideKey:"hiddenMood"},body:{label:"身體",opts:BODIES,tagKey:"bodyTags",hideKey:"hiddenBody"}};
 function entries(day,f){const m=day&&day[f]; if(!m) return [];
   if(typeof m==="string") return [{t:m,v:0.5}];
   return Array.isArray(m)?m.filter(x=>x&&x.t).map(x=>({t:String(x.t),v:typeof x.v==="number"?x.v:0.5})):[];}
-function feelOpts(f){const hid=S.settings[FEEL[f].hideKey]||[]; return [...FEEL[f].opts.filter(o=>!hid.includes(o)),...(S.settings[FEEL[f].tagKey]||[])];}
+function feelOpts(f,quick){const F=FEEL[f], hid=S.settings[F.hideKey]||[]; return [...(quick?F.opts:[...F.opts,...(F.more||[])]).filter(o=>!hid.includes(o)),...(S.settings[F.tagKey]||[])];}
 function feelParts(t){const i=t.indexOf(" "),first=i>0?t.slice(0,i):t;
   return /\p{Extended_Pictographic}/u.test(first)?{emo:first,name:i>0?t.slice(i+1):""}:{emo:"",name:t};}
 function thumbHTML(t){const p=feelParts(t);return p.emo?`<span class="feel-thumb">${esc(p.emo)}</span>`:`<span class="feel-thumb txt">${esc(p.name.slice(0,1))}</span>`;}
@@ -860,8 +885,8 @@ function feelField(d,f){
     h+=arr.map(e=>feelRow(f,e,true)).join("");
     h+=`<div class="chips" style="padding-top:8px"><button class="chip addtag" data-act="feelAdd" data-f="${f}" aria-label="新增">${plusSvg(14,"currentColor",1.8)}</button></div>`;
   } else {
-    h+=`<div class="chips">${feelOpts(f).map(o=>`<button class="chip" data-slide data-new data-f="${f}" data-t="${esc(o)}">${esc(o)}</button>`).join("")}
-      <button class="chip addtag" data-act="feelAdd" data-f="${f}" aria-label="新增">${plusSvg(14,"currentColor",1.8)}</button></div>`;
+    h+=`<div class="chips">${feelOpts(f,true).map(o=>`<button class="chip" data-slide data-new data-f="${f}" data-t="${esc(o)}">${esc(o)}</button>`).join("")}
+      <button class="chip addtag${FEEL[f].more?" wide":""}" data-act="feelAdd" data-f="${f}" aria-label="更多">${plusSvg(14,"currentColor",1.8)}${FEEL[f].more?`<span style="margin-left:4px">更多</span>`:""}</button></div>`;
   }
   return h+`</div>`;
 }
@@ -972,7 +997,7 @@ function renderSettings(){
     <div class="row plain"><span class="txt">一輪幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-set="cycle.len" value="${esc(cy.len)}"></div>`:""}</div>
     ${cy.on?`<div class="sec-f">${cy.marks.length?`已記錄：${cycleRuns().slice(-6).map(r=>`${md(r.start)}（${r.len} 天）`).join("、")}。`:""}在計畫或日記上排的日期<b>長按</b>，就能標記每一天是不是月經中。</div><div class="sec-f">月經期照你標的天數；還沒到的日子用過去的平均推估（沒有資料時 5 天）。到第 12 天是濾泡期、13–16 天排卵期，之後是黃體期。</div>`:""}`;
   if(MULTI) h+=`<div class="sec-h"><b>帳號</b></div><div class="group"><div class="row plain"><span class="txt">帳號名稱</span><span class="meta" style="font-size:15px">${esc(ls.get("acct")||"")}</span></div></div>
-    <div class="sec-f">你的內容在這支手機上先鎖起來才存到雲端，只有你的密語或救援碼打得開。Peiya 看不到內容，只看得到有這個帳號、存了幾天的資料。</div>
+    <div class="sec-f">你的內容在這支手機上先鎖起來才存到雲端，只有你的密碼或救援碼打得開。Peiya 看不到內容，只看得到有這個帳號、存了幾天的資料。<button class="lnk inline" data-act="privacy">看更多</button></div>
     <button class="bigbtn ghost" data-act="logout">登出</button>
     <button class="bigbtn danger" data-act="delAcct">刪除帳號</button><div style="height:24px"></div>`;
   return h;
@@ -989,6 +1014,9 @@ function habitSheet(){
   return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>${c.k?"編輯習慣":"新增習慣"}</h3><button class="link" style="font-weight:600" data-sact="saveHabit">儲存</button></div>
    <div class="field"><input id="hb-label" value="${esc(c.label)}" placeholder="習慣名稱，例如：喝水" maxlength="12"></div>
    <div class="field"><input id="hb-sub" value="${esc(c.sub)}" placeholder="小字說明（可不填）" maxlength="30"></div>
+   <div class="sec-h" style="padding-left:16px">完成時冒出的 emoji</div>
+   <div class="field" style="margin-top:0"><input id="hb-emo" value="${esc(c.emo||"⭐️")}" placeholder="⭐️" maxlength="8" autocomplete="off"></div>
+   <div class="note">打開開關的瞬間，會從開關冒出這個 emoji 給自己鼓勵。</div>
    ${c.k?`<button class="bigbtn danger" data-sact="delHabit">刪除習慣</button><div class="note">刪除後計畫頁不再顯示，但以前的打卡紀錄會保留。</div>`:""}`;
 }
 // ---------- 總覽 → 放下的事 ----------
@@ -1260,7 +1288,7 @@ function feedbackSheet(){ return `<div class="sheet-h"><button class="link" data
 function delAcctSheet(){ return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>刪除帳號</h3><span style="width:34px"></span></div>
   <div class="note" style="font-size:15px">會刪掉這個帳號，和所有計畫、日記、設定，<b>沒辦法復原</b>。送出過的意見會保留，但不再連到你的帳號。</div>
   <button class="bigbtn danger" data-sact="delAcctDo">確定刪除</button>`; }
-function refreshSheet(){ if(!sheetCtx) return; const fn={phase:phaseSheet,sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet,feedback:feedbackSheet,delacct:delAcctSheet}[sheetCtx.kind];
+function refreshSheet(){ if(!sheetCtx) return; const fn={privacy:()=>`<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>資料怎麼被保護</h3><span style="width:34px"></span></div><div class="privacy" style="padding:4px 16px 20px">${PRIVACY_HTML}</div>`,phase:phaseSheet,sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet,feedback:feedbackSheet,delacct:delAcctSheet}[sheetCtx.kind];
   const keep=document.getElementById("editinput"); if(keep) sheetCtx.t=keep.value;
   const fb=document.getElementById("fbtext"); if(fb) sheetCtx.text=fb.value;
   const imp=document.getElementById("imptext"); if(imp) sheetCtx.text=imp.value;
@@ -1330,14 +1358,15 @@ sheet.addEventListener("click",e=>{
     const label=document.getElementById("hb-label").value.trim(), sub=document.getElementById("hb-sub").value.trim();
     if(!label) return toast("幫習慣取個名字");
     const list=S.settings.habits.slice(), i=list.findIndex(x=>x.k===c.k);
-    if(i>=0) list[i]={k:c.k,label,sub}; else list.push({k:rid(),label,sub});
+    const emo=[...((document.getElementById("hb-emo")||{}).value||"").trim()].slice(0,4).join("")||"⭐️";
+    if(i>=0) list[i]={k:c.k,label,sub,emo}; else list.push({k:rid(),label,sub,emo});
     S.settings.habits=list; saveSettings(); closeSheet(); render(); return;
   }
   if(a==="delHabit"){ S.settings.habits=S.settings.habits.filter(x=>x.k!==c.k); saveSettings(); closeSheet(); render(); return; }
   if(a==="addTag"){
     const v=(document.getElementById("taginput").value||"").trim().replace(/\s+/g," ");
     if(!v) return;
-    const list=S.settings[c.k]=(S.settings[c.k]||[]).slice(), defaults=c.f==="mood"?MOODS:BODIES;
+    const list=S.settings[c.k]=(S.settings[c.k]||[]).slice(), defaults=c.f==="mood"?[...MOODS,...MOODS_MORE]:BODIES;
     if(!defaults.includes(v)&&!list.includes(v)){ list.push(v); saveSettings(); }
     setEntry(c.f,v,0.5); toast("已新增「"+v+"」"); return closeSheet();
   }
@@ -1367,9 +1396,10 @@ document.addEventListener("click",e=>{
   if(a==="projEdit"){const p=S.settings.projects.find(x=>x.id===b.dataset.id);
     openSheet("",{kind:"proj",id:p?p.id:null,name:p?p.name:"",start:p?p.start:todayStr(),end:p?p.end:addDays(todayStr(),29)});refreshSheet();return;}
   if(a==="habitEdit"){const x=S.settings.habits.find(y=>y.k===b.dataset.k);
-    openSheet("",{kind:"habit",k:x?x.k:null,label:x?x.label:"",sub:x?x.sub||"":""});refreshSheet();return;}
+    openSheet("",{kind:"habit",k:x?x.k:null,label:x?x.label:"",sub:x?x.sub||"":"",emo:x?x.emo||"⭐️":"⭐️"});refreshSheet();return;}
   if(a==="setMax"){S.settings.maxPer=+b.dataset.n;saveSettings();render();return;}
   if(a==="feedback"){openSheet("",{kind:"feedback",text:""});refreshSheet();return;}
+  if(a==="privacy"){openSheet("",{kind:"privacy"});refreshSheet();return;}
   if(a==="phaseGuide"){openSheet("",{kind:"phase",date:b.dataset.date||S.sel});refreshSheet();return;}
   if(a==="logout"){logout();return;}
   if(a==="delAcct"){openSheet("",{kind:"delacct"});refreshSheet();return;}
@@ -1390,7 +1420,9 @@ document.addEventListener("click",e=>{
     mutate(date,d=>{ PERIODS.forEach(([k])=>{ d[k]=(d[k]||[]).filter(i=>i.id!==id); }); if(d.side) d.side=d.side.filter(i=>i.id!==id); });
     showUndo("已刪除",snap); return; }
   if(a==="toggle"){const k=b.dataset.per,id=b.dataset.id;mutate(S.sel,d=>{const it=d[k].find(i=>i.id===id);if(it)it.done=!it.done;});return;}
-  if(a==="habit"){const k=b.dataset.k;mutate(S.sel,d=>{d.habits=d.habits||{};d.habits[k]=!d.habits[k];});return;}
+  if(a==="habit"){const k=b.dataset.k; let on=false; mutate(S.sel,d=>{d.habits=d.habits||{};on=d.habits[k]=!d.habits[k];});
+    if(on){ const h=S.settings.habits.find(x=>x.k===k), r=b.getBoundingClientRect(); burst((h&&h.emo||"⭐️")+" 習慣",0.45,r.left+r.width/2,r.top+r.height/2); }
+    return;}
   if(a==="add"){S.adding=b.dataset.per;render();return;}
   if(a==="edit"){const k=b.dataset.per,id=b.dataset.id;const it=getDay(S.sel)[k].find(i=>i.id===id);if(!it)return;
     openSheet("",{kind:"edit",t:it.t,id,origPer:k,per:k,date:S.sel,done:!!it.done});refreshSheet();return;}

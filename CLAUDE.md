@@ -25,7 +25,7 @@
 同一份程式還有第二種模式，給受測者用：Cloudflare 環境變數 `MODE=multi` 時開啟（`/api/mode` 回報模式，前端記在 localStorage `mode`）。
 - 設定在 `planp/`：`wrangler.toml`（Pages 專案 `planp`、D1 `planp`、`MODE=multi`）、`migrations/`（`users`、`sessions`、`udays`、`usettings`、`feedback`），和自己那份的資料庫、表完全分開。
 - **wrangler 一律讀 git 專案最上層的 wrangler.toml**，所以 Plan P 一律透過 `node planp/dev.mjs` 跑：先把 `public/ functions/ lib/` 複製到 repo 外的暫存資料夾再執行。本機測試站：`.claude/launch.json` 的 `planp`（http://localhost:8789，邀請碼在 `planp/.dev.vars`）；改完前端跑 `node planp/dev.mjs sync`。部署：**跟自己那份一樣，push 到 `main` 就自動部署**（Cloudflare Pages 專案 `planp` 接同一個 GitHub repo，Root directory `planp`，Build command `rm -rf public && cp -R ../public public`，Build output `public`；`planp/functions`、`planp/lib` 是指向上一層的 symlink）。網址 https://planp.pages.dev。正式資料庫建表：`node planp/dev.mjs migrate`（`planp/migrations/` 有新檔時，push 前先跑）。
-- 帳號：一組共用邀請碼（Pages 密鑰 `INVITE_CODE`，請 Peiya 自己在終端機輸入）註冊。帳號名稱（不分大小寫）＋密語。密語在手機上用 PBKDF2（60 萬次）＋HKDF 算出「登入值 auth」（伺服器只存雜湊）和「開鎖鑰匙」；真正鎖資料的是隨機的資料鑰匙 DK（AES-GCM），伺服器只存被鎖住的 DK（`wrapped`），救援碼（24 字 Crockford base32）鎖另一份（`rec_wrapped`）。`/api/days`、`/api/settings` 的內容在前端 `api()` 加解密，伺服器只看得到日期和密文。登入錯 8 次鎖 15 分鐘。換密語（救援後）會登出其他裝置。
+- 帳號：一組共用邀請碼（Pages 密鑰 `INVITE_CODE`，請 Peiya 自己在終端機輸入）註冊。帳號名稱（不分大小寫）＋密碼。密碼在手機上用 PBKDF2（60 萬次）＋HKDF 算出「登入值 auth」（伺服器只存雜湊）和「開鎖鑰匙」；真正鎖資料的是隨機的資料鑰匙 DK（AES-GCM），伺服器只存被鎖住的 DK（`wrapped`），救援碼（24 字 Crockford base32）鎖另一份（`rec_wrapped`）。`/api/days`、`/api/settings` 的內容在前端 `api()` 加解密，伺服器只看得到日期和密文。登入錯 8 次鎖 15 分鐘。換密碼（救援後）會登出其他裝置。
 - 前端：`S.au`（註冊／登入／救援碼畫面）、`S.onb`（第一次使用引導：怎麼用、習慣、生理週期），總覽有「給 Plan P 意見」（`/api/feedback`，**不加密**，畫面上寫清楚），設定頁有登出、刪除帳號。救援碼確認存好之前存在 localStorage `rc`，關掉再開還會看到。
 - **Peiya 看得到的**：帳號名稱、每人存了哪幾天（日期）、回饋內容。**看不到**：計畫、日記、心情、設定的內容。
 
@@ -60,7 +60,7 @@
 4. 新增設定欄位時，前端 `DEFAULTS` 要給預設值，`normSettings()` 要能處理舊設定沒有這個欄位的情況。
 
 ## 設定（每個人在 App 裡自己改，存在 D1 的 `settings`，key `app`）
-- 個人化的東西都放這裡，不要寫死在程式碼裡：`appName`、`projects`（`[{id,name,start,end}]`）、`habits`（`[{k,label,sub}]`）、`maxPer`（1–5）、`cycle`（`{on,len,marks,starts,start}`；`marks` 是標過「月經中」的每一天，`starts`／`start` 由 `marks` 算出：每一段連續標記的第一天，`start` 是最新那個）、`sleepGoal`（`{at,wake}`）、`ideas`（靈感，`[{id,t,at}]`，`at` 是記下的時間毫秒；是使用者內容不是設定，但因為不屬於某一天，跟設定存在一起；設定 API 上限因此放寬到 200 KB）、`moodTags`、`bodyTags`、`hiddenMood`、`hiddenBody`。預設值在 `index.html` 的 `DEFAULTS`。
+- 個人化的東西都放這裡，不要寫死在程式碼裡：`appName`、`projects`（`[{id,name,start,end}]`）、`habits`（`[{k,label,sub,emo}]`；`emo` 是打開開關時冒出的 emoji，預設 ⭐️）、`maxPer`（1–5）、`cycle`（`{on,len,marks,starts,start}`；`marks` 是標過「月經中」的每一天，`starts`／`start` 由 `marks` 算出：每一段連續標記的第一天，`start` 是最新那個）、`sleepGoal`（`{at,wake}`）、`ideas`（靈感，`[{id,t,at}]`，`at` 是記下的時間毫秒；是使用者內容不是設定，但因為不屬於某一天，跟設定存在一起；設定 API 上限因此放寬到 200 KB）、`moodTags`、`bodyTags`、`hiddenMood`、`hiddenBody`。預設值在 `index.html` 的 `DEFAULTS`。
 - 總覽預設是開放式行事曆（沒有結束日，一直延續；打開時捲到今天附近）。「專案」是其中有名字的一段期間，總覽上方可切換「全部／某專案」。
 - 設定頁入口：總覽左上角齒輪。
 
@@ -84,7 +84,7 @@
 - `habits` 的 key 對應設定裡 `habits[].k`（預設 `sleep`／`move`／`read`，新增的是亂數 id）。刪掉的習慣，舊紀錄保留。
 - `mood` / `body`：多選＋程度，`[{t:選項文字, v:0~1}]`，沒選是 `null`。舊資料可能是單一字串，用 `entries()` 讀成 `[{t, v:0.5}]`。
 - 內建選項文字（要完全一致）：
-  - mood：`😊 好`、`😐 普通`、`😣 低落`、`🥰 充滿感恩`
+  - mood：`😊 好`、`😐 普通`、`😣 低落`、`🥰 充滿感恩`（沒選時只列這 4 個）；另有 `MOODS_MORE`（快樂、平和、焦慮、孤獨…共 25 個）放在「＋ 更多」裡
   - body：`💪 有精神`、`🙂 普通`、`😮‍💨 累`、`🤕 不舒服`
   - sleepQ：`😴 睡飽`、`🙂 還行`、`🥱 睡不夠`、`🌀 早醒睡不回去`、`😵 太晚睡`
 
@@ -93,6 +93,7 @@
 - **順延**：沒勾、也沒被排走／放下的事項，從那天 21:00 之後出現在「順延」，而且**一直順延直到使用者處理**（排入或放下），不會自動消失。只顯示在「今天」和「明天」的計畫頁。只是列點、不能勾，旁邊有「排入」（選日期＋時段，裡面也有「放下」）。
 - **隨時放下**：點任何沒完成的事 → 編輯畫面有「放下」。放下的事進總覽的「放下的事」回顧頁（幾號排的、拖了幾天、順延幾次）。「刪除」則是當作沒排過。
 - **心情／身體（像 IG 限動的 emoji slider）**：多選，每個有程度。**不用長按**（使用者覺得長按麻煩）。還沒選時顯示全部選項，點一下＝選取（50%）。選了之後只顯示已選的那幾列（emoji 在 slider 上的位置＝程度，純色底），其他選項隱藏；在那一列**直接左右拖**，emoji 放大（1.3 倍，不要更大）跟著手指走，上下滑仍是捲動；點 slider 上某處＝直接跳到那個位置；往左拉出最左邊（≤2%）並**停約 0.7 秒**（名稱顯示「停一下…」→ 變紅「放開移除」）再放開＝當天沒有這個感受，並出現「復原」；沒停夠就放開只會留在最低（5%），避免手滑誤刪。「＋」裡有剩下的選項、自訂新標籤，以及「管理選項」：內建和自訂的選項都能移除（內建的存成 settings 的 `hiddenMood`／`hiddenBody`，可以「恢復內建選項」），移除不影響已選過的日子。**選好心情或身體放開的瞬間會冒出該 emoji 的泡泡**（用 Web Animations 只動 transform／opacity，才會順），程度越高數量越多、飄越遠（高時滿版）；有開「減少動態效果」的人不顯示。睡眠品質是單選。
+- **習慣打開開關時**，從開關冒出該習慣的 emoji 泡泡（設定頁編輯習慣可改，預設 ⭐️），跟心情泡泡同一個 `burst()`。
 - 總覽每天顯示的 emoji：心情和身體裡程度最高的那一個（一樣高時心情優先）。
 - **少用 emoji**：只有心情、身體、睡眠品質的選項有 emoji；時段標題、習慣、生理週期、按鈕、提示都不用。加號、勾勾等圖示用 SVG 畫（字型裡的「+」不會置中）。
 - **順延也能拖**：順延區的事長按可以直接拖到當天的上午／下午／晚上（放開的位置就是順序），等於「排入當天」。從順延排進來的事，可以再拖回「順延」退回去（順延區已經空了的話，拖曳時會臨時出現一個「放回順延」的區塊）。

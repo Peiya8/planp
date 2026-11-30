@@ -42,6 +42,7 @@ input,textarea{font:inherit;color:inherit}
 .link:disabled{opacity:.35}
 .title{padding:2px 16px 0;font-size:34px;font-weight:700;letter-spacing:.3px}
 .subtitle{padding:2px 16px 10px;color:var(--label2);font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.inline-link{color:var(--tint);font-weight:600;margin-left:4px;text-decoration:none}
 .lnk.inline{display:inline;margin:0 0 0 6px;padding:0;color:var(--tint);font-size:inherit;font-weight:600;background:none;border:0}
 .privacy .tip{display:flex;text-align:left;margin:0 0 10px;padding:14px;background:var(--card);border-radius:12px;font-size:16px;line-height:1.45}
 .privacy .tip .s{color:var(--label2);font-size:14px;margin-top:3px}
@@ -668,10 +669,11 @@ function renderAuth(force){
 }
 const PRIVACY_HTML=[
   ["先上鎖，再上傳","你寫的計畫、日記、心情，會先在你的手機上用密碼鎖起來，才存到雲端。雲端上只有一串看不懂的亂碼。"],
-  ["鑰匙只在你手上","你的密碼不會傳出去。所以做這個 App 的 Peiya、存放資料的公司，都打不開你的內容。"],
+  ["鑰匙只在你手上","你的密碼不會傳出去。所以做這個 App 的 Peiya，和存放資料的雲端服務 Cloudflare，都打不開你的內容。"],
   ["Peiya 看得到的只有","你的帳號名稱、哪幾天有紀錄（只有日期），和你按「給 Plan P 意見」主動送出的文字。"],
   ["所以忘記密碼時","沒有人能幫你重設，只能用註冊時拿到的救援碼救回來。請一定要把救援碼存好。"],
-  ["隨時可以離開","在設定頁可以刪除帳號，所有內容會一起刪掉。"]
+  ["隨時可以離開","在設定頁可以刪除帳號，所有內容會一起刪掉。"],
+  ["程式碼公開，誰都能檢查","這個 App 的程式碼公開放在 GitHub。懂程式的人可以自己檢查，確認資料真的是先上鎖才上傳。<a href=\"https://github.com/Peiya8/planp\" target=\"_blank\" rel=\"noopener\" class=\"inline-link\">在 GitHub 上看</a>"]
 ].map(([t,d])=>`<div class="tip"><div><b>${t}</b><div class="s">${d}</div></div></div>`).join("");
 function auGo(step,keep){ S.au=Object.assign({name:(S.au||{}).name||""},keep||{},{step}); renderAuth(true); window.scrollTo(0,0); }
 function auErrText(e,step){
@@ -806,11 +808,12 @@ const greenCheck=`<svg width="18" height="14" viewBox="0 0 13 10" aria-label="�
 const trashSvg=`<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4h13M6 4V2.5h4V4M3 4l.8 11.6a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L13 4M6.3 7.5v6M9.7 7.5v6"/></svg>`;
 const checkSvg=`<svg width="13" height="10" viewBox="0 0 13 10"><path d="M1.5 5.2l3.3 3.3L11.5 1.8" fill="none" stroke="var(--on-tint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 // ---------- 靈感：突然想做、還不確定哪天做的事（存在設定的 ideas，只在「今天」的計畫頁和日記頁出現） ----------
+const triSvg=`<svg class="tri" width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="M1.7 1h7.6a.9.9 0 0 1 .7 1.45L6.2 6.8a.9.9 0 0 1-1.4 0L1 2.45A.9.9 0 0 1 1.7 1z" fill="#8E8E93"/></svg>`;
 function ideasSection(onPlan){
   if(S.sel!==todayStr()) return "";
   const list=S.settings.ideas;
   const open=!onPlan||S.ideasOpen||S.adding==="idea";
-  const tri=`<svg class="tri" width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="M1.7 1h7.6a.9.9 0 0 1 .7 1.45L6.2 6.8a.9.9 0 0 1-1.4 0L1 2.45A.9.9 0 0 1 1.7 1z" fill="#8E8E93"/></svg>`;
+  const tri=triSvg;
   let h=onPlan?`<div class="sec-h ideas-h ${open?"open":""}" data-act="ideasToggle" role="button" aria-expanded="${open}"><b>靈感</b><span>${list.length?`${list.length} 個`:""}${tri}</span></div><div class="fold ${open?"open":""}" id="ideasFold"><div>`
     :`<div class="sec-h"><b>靈感</b>${list.length?`<span>${list.length} 個</span>`:""}</div>`;
   h+=`<div class="group" data-ideagroup>`;
@@ -1060,6 +1063,8 @@ function spotlight(el){
 function renderHelp(){
   let h=`<div class="topbar" style="justify-content:flex-start"><button class="link" data-act="overBack">‹ 總覽</button></div>
     <div class="title">使用說明</div><div class="subtitle">想到再回來看就好，不用一次記住。點「在哪裡」會帶你去看。</div>`;
+  if(MULTI) h+=`<div class="sec-h ideas-h ${S.helpPriv?"open":""}" data-act="helpPriv" role="button" aria-expanded="${!!S.helpPriv}"><b>你的資料怎麼被保護</b><span>${triSvg}</span></div>
+    <div class="fold ${S.helpPriv?"open":""}" id="privFold"><div><div class="privacy" style="padding:0 16px">${PRIVACY_HTML}</div></div></div>`;
   helpSections().forEach(([sec,rows],si)=>{ h+=`<div class="sec-h"><b>${sec}</b></div><div class="group">${rows.map(([t,d,g],ri)=>g?`<button class="guide-row help go" data-act="helpGo" data-s="${si}" data-r="${ri}"><b>${t}<span class="where">在哪裡 ›</span></b><div>${d}</div></button>`:`<div class="guide-row help"><b>${t}</b><div>${d}</div></div>`).join("")}</div>`; });
   return h+`<div style="height:40px"></div>`;
 }
@@ -1498,6 +1503,7 @@ document.addEventListener("click",e=>{
   if(a==="delAcct"){openSheet("",{kind:"delacct"});refreshSheet();return;}
   if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;saveSettings();render();return;}
   if(a==="openHelp"){S.overScroll=window.scrollY;S.overPage="help";render();window.scrollTo(0,S.helpScroll||0);S.helpScroll=0;return;}
+  if(a==="helpPriv"){ S.helpPriv=!S.helpPriv; b.classList.toggle("open",S.helpPriv); b.setAttribute("aria-expanded",S.helpPriv); const f=document.getElementById("privFold"); if(f) f.classList.toggle("open",S.helpPriv); return; }
   if(a==="helpGo"){helpGo(+b.dataset.s,+b.dataset.r);return;}
   if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
   if(a==="overBack"){overBack();return;}

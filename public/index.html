@@ -52,6 +52,14 @@ input,textarea{font:inherit;color:inherit}
 .phase-tip{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer}
 .phase-tip .more{color:var(--tint);margin-left:6px;white-space:nowrap}
 .guide-row{padding:12px 16px}.guide-row+.guide-row{border-top:.5px solid var(--sep)}
+.spot{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .3s}
+.spot .dim{fill:rgba(0,0,0,.2)}
+.spot.on{opacity:1}
+@media (prefers-color-scheme: dark){.spot .dim{fill:rgba(0,0,0,.5)}}
+.guide-row.go{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer}
+.guide-row .where{float:right;font-size:13px;font-weight:600;color:var(--tint)}
+.guide-row.help b{font-size:16px;color:var(--label)}
+.guide-row.help div{font-size:15px;color:var(--label2)}
 .guide-row b{display:block;font-size:13px;color:var(--label2);font-weight:600;margin-bottom:3px}
 .guide-row div{font-size:16px;line-height:1.5}
 .phase{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600}
@@ -144,7 +152,8 @@ input,textarea{font:inherit;color:inherit}
 .times label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--label2)}
 .times input{border:0;border-radius:8px;background:var(--fill);padding:8px 10px;font-size:17px;color:var(--label);width:100%;-webkit-appearance:none;min-height:38px}
 textarea.diary{width:100%;border:0;outline:0;resize:none;background:transparent;padding:14px 16px;font-size:17px;line-height:1.55;min-height:180px;display:block}
-.status{font-size:13px;color:var(--label2)}
+.status{font-size:13px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.topbar .link{white-space:nowrap;flex-shrink:0}
 /* overview */
 .ov-row .date{width:62px;flex:none;padding:10px 0}
 .ov-row .date b{display:block;font-size:17px;line-height:1.2;margin-bottom:2px}
@@ -576,7 +585,7 @@ function render(){
   let h="";
   if(S.tab==="plan") h=renderPlan();
   else if(S.tab==="diary") h=renderDiary();
-  else h=S.overPage==="dropped"?renderDropped():S.overPage==="settings"?renderSettings():(S.overDay?renderDayDetail(S.overDay):renderOverview());
+  else h=S.overPage==="dropped"?renderDropped():S.overPage==="settings"?renderSettings():S.overPage==="help"?renderHelp():(S.overDay?renderDayDetail(S.overDay):renderOverview());
   app.innerHTML=h;
   setSaving();
   if(S.adding){const el=document.getElementById("addinput"); if(el) el.focus();}
@@ -719,7 +728,7 @@ function renderOnb(force){
   document.getElementById("tabbar").style.display="none"; document.body.classList.remove("tab-plan");
   const o=S.onb, key="onb"+o.step;
   if(!force&&app.firstElementChild&&app.firstElementChild.dataset.auk===key) return;
-  let h=`<div class="onb" data-auk="${key}"><div class="topbar">${o.step<3?`<button class="link" data-onb="finish">略過</button>`:""}</div>
+  let h=`<div class="onb" data-auk="${key}"><div class="topbar" style="justify-content:space-between">${o.step>0?`<button class="link" data-onb="prev">‹ 上一步</button>`:"<span></span>"}${o.step<3?`<button class="link" data-onb="skip">略過</button>`:""}</div>
     <div class="dots">${[0,1,2,3].map(i=>`<i class="${i===o.step?"on":""}"></i>`).join("")}</div>`;
   if(o.step===0) h+=`<h2>歡迎來到 Plan P</h2><p>花一分鐘，認識怎麼用。</p>
     ${[["每天分上午、下午、晚上","每個時段最多 3 件。少排一點，比較做得完。"],
@@ -770,6 +779,8 @@ app.addEventListener("click",e=>{
   if(au==="codeDone"){ if(!S.au.saved) return; S.au=null; ls.del("rc"); S.onb=newOnb(); ls.set("onb","1"); render(); window.scrollTo(0,0); pull(); return; }
   const o=S.onb; if(!ob||!o) return;
   if(ob==="next"){ o.step++; renderOnb(true); window.scrollTo(0,0); return; }
+  if(ob==="prev"){ o.step=Math.max(0,o.step-1); renderOnb(true); window.scrollTo(0,0); return; }
+  if(ob==="skip"){ openSheet("",{kind:"onbSkip"}); refreshSheet(); return; }
   if(ob==="hab"){ const x=o.habits[+b.dataset.i]; x.on=!x.on; b.classList.toggle("on",x.on); return; }
   if(ob==="addHab"){ const t=String(o.newHab||"").trim(); if(!t) return; o.habits.push({k:rid(),label:t,sub:"",on:true,mine:true}); o.newHab=""; renderOnb(true);
     const inp=app.querySelector('[data-of="newHab"]'); if(inp) inp.focus(); return; }
@@ -799,7 +810,7 @@ function ideasSection(onPlan){
   if(S.sel!==todayStr()) return "";
   const list=S.settings.ideas;
   const open=!onPlan||S.ideasOpen||S.adding==="idea";
-  const tri=`<svg class="tri" width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="M1.2 1.2h8.6L5.5 6.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  const tri=`<svg class="tri" width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="M1.7 1h7.6a.9.9 0 0 1 .7 1.45L6.2 6.8a.9.9 0 0 1-1.4 0L1 2.45A.9.9 0 0 1 1.7 1z" fill="#8E8E93"/></svg>`;
   let h=onPlan?`<div class="sec-h ideas-h ${open?"open":""}" data-act="ideasToggle" role="button" aria-expanded="${open}"><b>靈感</b><span>${list.length?`${list.length} 個`:""}${tri}</span></div><div class="fold ${open?"open":""}" id="ideasFold"><div>`
     :`<div class="sec-h"><b>靈感</b>${list.length?`<span>${list.length} 個</span>`:""}</div>`;
   h+=`<div class="group" data-ideagroup>`;
@@ -842,7 +853,7 @@ function renderPlan(){
     h+=`</div>`;
   });
   { const side=day.side||[];
-    h+=`<div class="sec-h"><b>意外完成</b>${side.length?`<span>${side.filter(i=>i.done).length}/${side.length}</span>`:""}</div><div class="group">`;
+    h+=`<div class="sec-h"><b>意外完成</b>${side.length?`<span>${side.filter(i=>i.done).length}/${side.length}</span>`:""}</div><div class="group" data-hl="side">`;
     side.forEach(it=>{
       h+=`<div class="row" data-swipe data-id="${it.id}">${swDel(it.id)}<button class="check ${it.done?"on":""}" data-act="toggle" data-per="side" data-id="${it.id}" aria-label="完成">${checkSvg}</button>
         <span class="txt ${it.done?"done":""}" data-act="edit" data-per="side" data-id="${it.id}">${esc(it.t)}</span></div>`;
@@ -850,7 +861,7 @@ function renderPlan(){
     if(S.adding==="side") h+=`<div class="row"><span class="check"></span><input class="inl" id="addinput" data-per="side" placeholder="做了什麼計畫外的事？" enterkeyhint="done" autocomplete="off"></div>`;
     else h+=`<button class="row add" style="width:100%" data-act="add" data-per="side"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增</span></button>`;
     h+=`</div><div class="sec-f">沒照計畫走也沒關係，這些也是你今天完成的事。</div>`; }
-  h+=`<div class="sec-h"><b>習慣</b></div><div class="group">`;
+  h+=`<div class="sec-h"><b>習慣</b></div><div class="group" data-hl="habits">`;
   habits().forEach(([k,label,sub])=>{const on=!!(day.habits||{})[k];
     h+=`<div class="row plain"><span class="txt">${esc(label)}${sub?`<div class="meta">${esc(sub)}</div>`:""}</span><button class="sw ${on?"on":""}" data-act="habit" data-k="${k}" aria-label="${esc(label)}"></button></div>`;});
   if(!habits().length) h+=`<div class="empty">還沒有習慣，可以在總覽 → 設定新增</div>`;
@@ -880,7 +891,7 @@ function setEntry(f,t,v){
 }
 function feelField(d,f){
   const arr=entries(d,f);
-  let h=`<div class="sec-h"><b>${FEEL[f].label}</b>${arr.length?`<span>左右拖曳調整</span>`:""}</div><div class="group">`;
+  let h=`<div class="sec-h"><b>${FEEL[f].label}</b>${arr.length?`<span>左右拖曳調整</span>`:""}</div><div class="group" data-hl="feel-${f}">`;
   if(arr.length){
     h+=arr.map(e=>feelRow(f,e,true)).join("");
     h+=`<div class="chips" style="padding-top:8px"><button class="chip addtag" data-act="feelAdd" data-f="${f}" aria-label="新增">${plusSvg(14,"currentColor",1.8)}</button></div>`;
@@ -904,7 +915,7 @@ function renderDiary(){
   let h=header("日記");
   h+=feelField(d,"mood")+feelField(d,"body");
   h+=`<div class="sec-f">點一下選取；左右拖可以調整程度，往左拉到底就是今天沒有這個感受。</div>`;
-  h+=`<div class="sec-h"><b>睡眠</b><span>昨晚 → 今早</span></div><div class="group">
+  h+=`<div class="sec-h"><b>睡眠</b><span>昨晚 → 今早</span></div><div class="group" data-hl="sleep">
     <div class="times"><label>入睡<input type="time" data-f="sleepAt" value="${esc(d.sleepAt||"")}"></label>
     <label>起床<input type="time" data-f="wakeAt" value="${esc(d.wakeAt||"")}"></label></div>
     ${chips("sleepQ",SLEEPQ,d.sleepQ)}</div>`;
@@ -932,7 +943,7 @@ const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
 function curProject(){return S.ovProj!=="all"&&S.settings.projects.find(p=>p.id===S.ovProj)||null;}
 function renderOverview(){
   const t=todayStr(), proj=curProject();
-  let h=`<div class="topbar"><button class="link icon-btn" data-act="openSettings" aria-label="設定">${gearSvg}</button><span class="status" data-status style="margin-right:auto"></span><button class="link" data-act="import" style="margin-right:14px">匯入計畫</button><button class="link" data-act="summary">複製本週摘要</button></div><div class="title">總覽</div>
+  let h=`<div class="topbar"><button class="link icon-btn" data-act="openSettings" aria-label="設定">${gearSvg}</button><button class="link icon-btn" data-act="openHelp" aria-label="使用說明" style="margin-left:-6px">${helpSvg}</button><span class="status" data-status style="margin-right:auto"></span><button class="link" data-act="import" style="margin-right:-2px">匯入計畫</button><button class="link" data-act="summary">複製本週摘要</button></div><div class="title">總覽</div>
    <div class="subtitle">${proj?`${esc(proj.name)} · ${md(proj.start)} – ${md(proj.end)}`:esc(S.settings.appName)}</div>${banner()}`;
   if(S.settings.projects.length){
     h+=`<div class="chips proj-chips"><button class="chip ${proj?"":"on"}" data-act="ovProj" data-id="all">全部</button>${
@@ -971,13 +982,94 @@ function renderOverview(){
 }
 // ---------- 總覽 → 設定 ----------
 const gearSvg=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const helpSvg=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.2-2.45 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>`;
+// 使用說明（總覽左上角問號）：[段落標題, [[標題, 說明], …]]
+function helpSections(){ return [
+  ["三個分頁",[["計畫","每天要做的事、意外完成、靈感和習慣。",{go:"plan",q:'#tabbar [data-k=plan]',miss:''}],["日記","心情、身體、睡眠和日記，感性的東西放這裡。",{go:"diary",q:'#tabbar [data-k=diary]',miss:''}],["總覽","一覽每天的完成圈圈、回顧放下的事，還有設定。",{go:"over",q:'#tabbar [data-k=over]',miss:''}]]],
+  ["換天",[["點上排日期","直接跳到那一天。不在今天時，左上角會出現「今天」可以跳回來。",{go:"plan",q:'#week',miss:''}],["整個畫面左右滑","往右滑是前一天，往左滑是後一天。",{go:"plan",q:'#dayBody',miss:''}],["上排日期左右拖","換到上一週或下一週。",{go:"plan",q:'#week',miss:''}]]],
+  ["計畫",[["排事情","上午、下午、晚上各按「新增」。每個時段最多 3 件（設定裡可以改成 1–5 件），刻意少排一點，比較做得完。",{go:"plan",q:'[data-pergroup=am]',miss:''}],
+    ["完成","點左邊的圓圈打勾。",{go:"plan",q:'[data-pergroup] .row .check, [data-pergroup=am]',miss:''}],
+    ["改名、放下、刪除","點事情的文字就會打開編輯畫面。",{go:"plan",q:'[data-pergroup] .row[data-id], [data-pergroup=am]',miss:''}],
+    ["調整順序","長按一件事約半秒，它會浮起來，上下拖就能改順序，也可以拖到別的時段。時段滿了就拖不進去。",{go:"plan",q:'[data-pergroup] .row[data-drag], [data-pergroup=am]',miss:''}],
+    ["快速刪除","往左滑，按紅色垃圾桶。",{go:"plan",q:'[data-pergroup] .row[data-id], [data-pergroup=am]',miss:''}],
+    ["順延","晚上 9 點後還沒勾的事，會出現在今天和明天的「順延」，一直等你決定：按「排入」選別天，或「放下」。也可以長按直接拖進今天的時段。",{go:"plan",q:'[data-carrygroup]',miss:'今天沒有順延的事。晚上 9 點後還沒勾的事，會出現在今天和明天的計畫頁。'}],
+    ["放下","不想做了就放下，放下也是一種完成。放下的事會收在總覽的「放下的事」。",{go:"over",q:'[data-act=openDropped]',miss:''}],
+    ["復原","排入、放下、拖曳、刪除之後，底部會出現「復原」，按一下就回到剛剛的樣子。"],
+    ["意外完成","沒照計畫、跑去做的別的事，也記下來打勾。它們也是你今天完成的事，不會算進完成率。",{go:"plan",q:'[data-hl=side]',miss:''}],
+    ["靈感","突然想做、還不知道哪天做的事。只在「今天」的計畫頁和日記頁出現，點標題展開。之後可以「排入」，或長按拖進時段。",{go:"plan",q:'.ideas-h',miss:''}],
+    ["習慣","每天做到就打開開關，會冒出小泡泡鼓勵你。泡泡的 emoji 可以在設定裡換。",{go:"plan",q:'[data-hl=habits]',miss:''}]]],
+  ["日記",[["心情和身體","點一下選取，可以選好幾個。選了之後左右拖調程度；往左拉到底、停一下再放開就移除。「＋ 更多」有更多選項，也可以自己新增。",{go:"diary",q:'[data-hl=feel-mood]',miss:''}],
+    ["睡眠","記入睡、起床時間和睡得好不好。在設定裡填目標睡眠時間，每天會自動帶入。",{go:"diary",q:'[data-hl=sleep]',miss:''}],
+    ["日記","想寫多長都可以，會自動儲存。",{go:"diary",q:'#diary',miss:''}]]],
+  ["生理週期（開啟時）",[["看時期","上排日期下面的小點顏色代表月經期、濾泡期、排卵期、黃體期。點標題旁的時期標籤，或計畫頁最下面那行，可以看這個時期的小指南。",{go:"plan",q:'.phase-btn',miss:'生理週期還沒開啟，可以在「總覽 → 左上角齒輪 → 生理週期」打開。'}],
+    ["記錄月經","長按上排日期，日期下面會長出小開關，點一下那天的開關就記好。點別的地方收起來。",{go:"plan",q:'#week',miss:''}]]],
+  ["總覽",[["完成圈圈","外圈是事項完成率，內圈是習慣。圈圈下的「-2」是那天排走或放下幾件，「+1」是意外完成幾件。",{go:"over",q:'.ov-row.today .ring, .ov-row.today, .ov-row',miss:''}],
+    ["看某一天","點那一天，可以看完整紀錄；右上角「到計畫編輯」可以修改。",{go:"over",q:'.ov-row.today, .ov-row',miss:''}],
+    ["專案","想替一段時間取名字（例如「特休一個月」「期末考週」）：左上角齒輪 → 專案 → 新增專案，填名稱和起訖日。之後總覽上方可以切換只看那段期間，每週會標第幾週。",{go:"settings",q:'[data-hl=projects]',miss:''}],
+    ["放下的事","回顧放下了哪些事、拖了幾天才放下。",{go:"over",q:'[data-act=openDropped]',miss:''}],
+    ["返回","在內頁從螢幕最左邊往右滑，就會回到總覽。"]]],
+  ["搭配你自己的 AI",[["請 AI 幫你排計畫","右上角「匯入計畫」→「複製給 AI 的說明」，貼給 ChatGPT、Claude 等 AI 聊聊想做什麼，再把它排好的計畫貼回來 →「預覽」→「匯入」。",{go:"over",q:'[data-act=import]',miss:''}],
+    ["自己寫也可以","每天一行「## 月/日」，底下寫「上午：」「下午：」「晚上：」，同時段多件用「；」分開。",{go:"over",q:'[data-act=import]',miss:''}],
+    ["請 AI 陪你回顧","右上角「複製本週摘要」，把這週的計畫、心情、睡眠和日記整理好，貼給 AI 一起看看這週過得怎麼樣。",{go:"over",q:'[data-act=summary]',miss:''}]]],
+  ["設定（左上角齒輪）",[["可以改的東西","App 名稱、專案、習慣（名稱、小字、泡泡 emoji）、每個時段上限、生理週期、目標睡眠時間。",{go:"over",q:'[data-act=openSettings]',miss:''}],
+    ...(MULTI?[["帳號","登出、刪除帳號，和「資料怎麼被保護」的說明。",{go:"settings",q:'[data-hl=account]',miss:''}],["給 Plan P 意見","總覽的「給 Plan P 意見」，卡住、看不懂、想要什麼都可以說。",{go:"over",q:'[data-act=feedback]',miss:''}]]:[])]]
+]; }
+// 從說明頁跳到功能所在的頁面，把它框起來、其他地方蓋一層淡淡的灰，約 3 秒
+function helpGo(si,ri){
+  const g=(helpSections()[si]||[])[1]?.[ri]?.[2]; if(!g) return;
+  S.helpScroll=window.scrollY; S.overDay=null; S.overPage=null; S.adding=null;
+  if(g.go==="plan"||g.go==="diary"){ S.tab=g.go; S.sel=todayStr(); }
+  else { S.tab="over"; if(g.go==="settings") S.overPage="settings"; }
+  ls.set("tab",S.tab); render(); window.scrollTo(0,0);
+  const el=g.q.split(",").map(q=>app.querySelector(q.trim())||document.querySelector(q.trim())).find(Boolean);
+  if(!el){ if(g.miss) toast(g.miss); return; }
+  if(g.miss&&!el.matches(g.q.split(",")[0].trim())) toast(g.miss);
+  spotlight(el);
+}
+// iOS 風格的平滑圓角（像 Figma 的 corner smoothing 60%）：回傳 SVG path
+function squircle(x,y,w,h,r,sm){
+  const bud=Math.min(w,h)/2; r=Math.min(r,bud); let p=(1+sm)*r; if(p>bud){ sm=Math.max(0,bud/r-1); p=(1+sm)*r; }
+  const rad=v=>v*Math.PI/180, arcM=90*(1-sm), arc=Math.sin(rad(arcM/2))*r*Math.sqrt(2), al=(90-arcM)/2,
+    p34=r*Math.tan(rad(al/2)), be=45*sm, c=p34*Math.cos(rad(be)), d=c*Math.tan(rad(be)), b=(p-arc-c-d)/3, a=2*b, f=n=>+n.toFixed(2);
+  const A=f(a),B=f(a+b),C=f(a+b+c),D=f(d),Cc=f(c),Bc=f(b+c),S=f(arc),R=f(r);
+  return `M${f(x+w-p)} ${f(y)}c${A} 0 ${B} 0 ${C} ${D}a${R} ${R} 0 0 1 ${S} ${S}c${D} ${Cc} ${D} ${Bc} ${D} ${C}`+
+    `L${f(x+w)} ${f(y+h-p)}c0 ${A} 0 ${B} ${-D} ${C}a${R} ${R} 0 0 1 ${-S} ${S}c${-Cc} ${D} ${-Bc} ${D} ${-C} ${D}`+
+    `L${f(x+p)} ${f(y+h)}c${-A} 0 ${-B} 0 ${-C} ${-D}a${R} ${R} 0 0 1 ${-S} ${-S}c${-D} ${-Cc} ${-D} ${-Bc} ${-D} ${-C}`+
+    `L${f(x)} ${f(y+p)}c0 ${-A} 0 ${-B} ${D} ${-C}a${R} ${R} 0 0 1 ${S} ${-S}c${Cc} ${-D} ${Bc} ${-D} ${C} ${-D}Z`;
+}
+function spotlight(el){
+  document.querySelectorAll(".spot").forEach(x=>x.remove());
+  const fixed=!!el.closest("#tabbar,.topbar");
+  if(!fixed) el.scrollIntoView({block:"center"});
+  requestAnimationFrame(()=>{
+    const head=el.previousElementSibling&&el.previousElementSibling.classList.contains("sec-h")&&el.classList.contains("group")?el.previousElementSibling:null;
+    const r=el.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight, pad=6, edge=4;
+    // 左右用元件本身的寬（標題列通常是整個螢幕寬），再收在畫面內，兩側才不會被切到
+    const left=Math.max(edge,r.left-pad), right=Math.min(W-edge,r.right+pad);
+    const top=Math.max(edge,(head?Math.min(r.top,head.getBoundingClientRect().top):r.top)-pad), bottom=Math.min(H-edge,r.bottom+pad);
+    const hole=squircle(left,top,right-left,bottom-top,14,0.6);
+    const sp=document.createElementNS("http://www.w3.org/2000/svg","svg"); sp.setAttribute("class","spot");
+    sp.setAttribute("viewBox",`0 0 ${W} ${H}`); sp.setAttribute("width",W); sp.setAttribute("height",H);
+    sp.innerHTML=`<path d="M0 0H${W}V${H}H0Z${hole}" fill-rule="evenodd" class="dim"/><path d="${hole}" fill="none" stroke="var(--tint)" stroke-width="1"/>`;
+    document.body.appendChild(sp); requestAnimationFrame(()=>sp.classList.add("on"));
+    const off=()=>{ sp.classList.remove("on"); setTimeout(()=>sp.remove(),350); window.removeEventListener("scroll",off); };
+    setTimeout(()=>window.addEventListener("scroll",off,{once:true}),100);
+    document.addEventListener("pointerdown",off,{once:true}); setTimeout(off,3000);
+  });
+}
+function renderHelp(){
+  let h=`<div class="topbar" style="justify-content:flex-start"><button class="link" data-act="overBack">‹ 總覽</button></div>
+    <div class="title">使用說明</div><div class="subtitle">想到再回來看就好，不用一次記住。點「在哪裡」會帶你去看。</div>`;
+  helpSections().forEach(([sec,rows],si)=>{ h+=`<div class="sec-h"><b>${sec}</b></div><div class="group">${rows.map(([t,d,g],ri)=>g?`<button class="guide-row help go" data-act="helpGo" data-s="${si}" data-r="${ri}"><b>${t}<span class="where">在哪裡 ›</span></b><div>${d}</div></button>`:`<div class="guide-row help"><b>${t}</b><div>${d}</div></div>`).join("")}</div>`; });
+  return h+`<div style="height:40px"></div>`;
+}
 function renderSettings(){
   const st=S.settings, cy=st.cycle;
   let h=`<div class="topbar" style="justify-content:space-between"><button class="link" data-act="overBack">‹ 總覽</button><span class="status" data-status></span></div>
     <div class="title">設定</div><div class="subtitle">存在你的雲端，手機和電腦會同步</div>`;
   h+=`<div class="sec-h"><b>App 名稱</b></div><div class="group"><div class="row plain"><input class="set-in" data-set="appName" value="${esc(st.appName)}" maxlength="20" placeholder="${DEFAULTS.appName}" enterkeyhint="done"></div></div>
     <div class="sec-f">會顯示在總覽、鎖定畫面和本週摘要。加到主畫面時的名稱，可以在「加入主畫面」那一步另外取。</div>`;
-  h+=`<div class="sec-h"><b>專案</b></div><div class="group">${st.projects.map(p=>
+  h+=`<div class="sec-h"><b>專案</b></div><div class="group" data-hl="projects">${st.projects.map(p=>
       `<button class="row plain" style="width:100%;text-align:left" data-act="projEdit" data-id="${esc(p.id)}"><span class="txt">${esc(p.name)}<div class="meta">${md(p.start)} – ${md(p.end)}（${daysBetween(p.start,p.end)+1} 天）</div></span><span class="chev">›</span></button>`).join("")}
     <button class="row add" style="width:100%" data-act="projEdit"><span class="plus">${plusSvg(12,"var(--on-tint)",2.2)}</span><span class="txt" style="color:var(--tint)">新增專案</span></button></div>
     <div class="sec-f">行事曆本身沒有結束日，可以一直用下去。專案是其中一段有名字的期間，總覽可以切換只看那段。</div>`;
@@ -996,7 +1088,7 @@ function renderSettings(){
     ${cy.on?`<div class="row plain"><span class="txt">最近一次第 1 天</span><input class="set-in small" type="date" data-set="cycle.start" max="${todayStr()}" value="${esc(cy.start)}"></div>
     <div class="row plain"><span class="txt">一輪幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-set="cycle.len" value="${esc(cy.len)}"></div>`:""}</div>
     ${cy.on?`<div class="sec-f">${cy.marks.length?`已記錄：${cycleRuns().slice(-6).map(r=>`${md(r.start)}（${r.len} 天）`).join("、")}。`:""}在計畫或日記上排的日期<b>長按</b>，就能標記每一天是不是月經中。</div><div class="sec-f">月經期照你標的天數；還沒到的日子用過去的平均推估（沒有資料時 5 天）。到第 12 天是濾泡期、13–16 天排卵期，之後是黃體期。</div>`:""}`;
-  if(MULTI) h+=`<div class="sec-h"><b>帳號</b></div><div class="group"><div class="row plain"><span class="txt">帳號名稱</span><span class="meta" style="font-size:15px">${esc(ls.get("acct")||"")}</span></div></div>
+  if(MULTI) h+=`<div class="sec-h"><b>帳號</b></div><div class="group" data-hl="account"><div class="row plain"><span class="txt">帳號名稱</span><span class="meta" style="font-size:15px">${esc(ls.get("acct")||"")}</span></div></div>
     <div class="sec-f">你的內容在這支手機上先鎖起來才存到雲端，只有你的密碼或救援碼打得開。Peiya 看不到內容，只看得到有這個帳號、存了幾天的資料。<button class="lnk inline" data-act="privacy">看更多</button></div>
     <button class="bigbtn ghost" data-act="logout">登出</button>
     <button class="bigbtn danger" data-act="delAcct">刪除帳號</button><div style="height:24px"></div>`;
@@ -1288,7 +1380,7 @@ function feedbackSheet(){ return `<div class="sheet-h"><button class="link" data
 function delAcctSheet(){ return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>刪除帳號</h3><span style="width:34px"></span></div>
   <div class="note" style="font-size:15px">會刪掉這個帳號，和所有計畫、日記、設定，<b>沒辦法復原</b>。送出過的意見會保留，但不再連到你的帳號。</div>
   <button class="bigbtn danger" data-sact="delAcctDo">確定刪除</button>`; }
-function refreshSheet(){ if(!sheetCtx) return; const fn={privacy:()=>`<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>資料怎麼被保護</h3><span style="width:34px"></span></div><div class="privacy" style="padding:4px 16px 20px">${PRIVACY_HTML}</div>`,phase:phaseSheet,sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet,feedback:feedbackSheet,delacct:delAcctSheet}[sheetCtx.kind];
+function refreshSheet(){ if(!sheetCtx) return; const fn={onbSkip:()=>`<div class="sheet-h"><span style="width:34px"></span><h3>要略過介紹嗎？</h3><span style="width:34px"></span></div><div class="note" style="font-size:16px;line-height:1.55">介紹只剩 ${4-((S.onb||{}).step||0)} 頁，大約 1 分鐘，看完會比較知道怎麼用。<br>略過的話，之後也可以在「總覽」左上角的問號，看完整的使用說明。</div><button class="bigbtn" data-sact="close">繼續看介紹</button><button class="bigbtn ghost" data-sact="onbSkipDo" style="margin-bottom:12px">略過</button>`,privacy:()=>`<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>資料怎麼被保護</h3><span style="width:34px"></span></div><div class="privacy" style="padding:4px 16px 20px">${PRIVACY_HTML}</div>`,phase:phaseSheet,sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet,feedback:feedbackSheet,delacct:delAcctSheet}[sheetCtx.kind];
   const keep=document.getElementById("editinput"); if(keep) sheetCtx.t=keep.value;
   const fb=document.getElementById("fbtext"); if(fb) sheetCtx.text=fb.value;
   const imp=document.getElementById("imptext"); if(imp) sheetCtx.text=imp.value;
@@ -1297,6 +1389,7 @@ function refreshSheet(){ if(!sheetCtx) return; const fn={privacy:()=>`<div class
 sheet.addEventListener("click",e=>{
   const b=e.target.closest("[data-sact]"); if(!b||!sheetCtx) return; const a=b.dataset.sact, c=sheetCtx;
   if(a==="close") return closeSheet();
+  if(a==="onbSkipDo"){ closeSheet(); return onbFinish(); }
   if(a==="fbSend"){ const t=((document.getElementById("fbtext")||{}).value||"").trim(); if(!t) return toast("先寫點什麼吧"); b.disabled=true;
     api("POST","/api/feedback",{text:t}).then(()=>{ closeSheet(); toast("收到了，謝謝你！"); })
       .catch(e=>{ b.disabled=false; if(e.code==="auth") return lock(); toast(e.code==="offline"?"沒有網路，等等再送":"沒送出去，再試一次"); }); return; }
@@ -1404,6 +1497,8 @@ document.addEventListener("click",e=>{
   if(a==="logout"){logout();return;}
   if(a==="delAcct"){openSheet("",{kind:"delacct"});refreshSheet();return;}
   if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;saveSettings();render();return;}
+  if(a==="openHelp"){S.overScroll=window.scrollY;S.overPage="help";render();window.scrollTo(0,S.helpScroll||0);S.helpScroll=0;return;}
+  if(a==="helpGo"){helpGo(+b.dataset.s,+b.dataset.r);return;}
   if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
   if(a==="overBack"){overBack();return;}
   if(a==="overEdit"){S.sel=S.overDay;S.overDay=null;S.tab="plan";ls.set("tab","plan");render();window.scrollTo(0,0);return;}
@@ -1420,8 +1515,8 @@ document.addEventListener("click",e=>{
     mutate(date,d=>{ PERIODS.forEach(([k])=>{ d[k]=(d[k]||[]).filter(i=>i.id!==id); }); if(d.side) d.side=d.side.filter(i=>i.id!==id); });
     showUndo("已刪除",snap); return; }
   if(a==="toggle"){const k=b.dataset.per,id=b.dataset.id;mutate(S.sel,d=>{const it=d[k].find(i=>i.id===id);if(it)it.done=!it.done;});return;}
-  if(a==="habit"){const k=b.dataset.k; let on=false; mutate(S.sel,d=>{d.habits=d.habits||{};on=d.habits[k]=!d.habits[k];});
-    if(on){ const h=S.settings.habits.find(x=>x.k===k), r=b.getBoundingClientRect(); burst((h&&h.emo||"⭐️")+" 習慣",0.45,r.left+r.width/2,r.top+r.height/2); }
+  if(a==="habit"){const k=b.dataset.k, r=b.getBoundingClientRect(); let on=false; mutate(S.sel,d=>{d.habits=d.habits||{};on=d.habits[k]=!d.habits[k];});
+    if(on){ const h=S.settings.habits.find(x=>x.k===k), x=r.left+r.width/2, y=r.top+r.height/2; burst((h&&h.emo||"⭐️")+" 習慣",0.45,x,y); }
     return;}
   if(a==="add"){S.adding=b.dataset.per;render();return;}
   if(a==="edit"){const k=b.dataset.per,id=b.dataset.id;const it=getDay(S.sel)[k].find(i=>i.id===id);if(!it)return;

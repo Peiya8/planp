@@ -26,7 +26,7 @@
 - 設定在 `planp/`：`wrangler.toml`（Pages 專案 `planp`、D1 `planp`、`MODE=multi`）、`migrations/`（`users`、`sessions`、`udays`、`usettings`、`feedback`），和自己那份的資料庫、表完全分開。
 - **wrangler 一律讀 git 專案最上層的 wrangler.toml**，所以 Plan P 一律透過 `node planp/dev.mjs` 跑：先把 `public/ functions/ lib/` 複製到 repo 外的暫存資料夾再執行。本機測試站：`.claude/launch.json` 的 `planp`（http://localhost:8789，邀請碼在 `planp/.dev.vars`）；改完前端跑 `node planp/dev.mjs sync`。部署：**跟自己那份一樣，push 到 `main` 就自動部署**（Cloudflare Pages 專案 `planp` 接同一個 GitHub repo，Root directory `planp`，Build command `rm -rf public && cp -R ../public public`，Build output `public`；`planp/functions`、`planp/lib` 是指向上一層的 symlink）。網址 https://planp.pages.dev。正式資料庫建表：`node planp/dev.mjs migrate`（`planp/migrations/` 有新檔時，push 前先跑）。
 - 帳號：一組共用邀請碼（Pages 密鑰 `INVITE_CODE`，請 Peiya 自己在終端機輸入）註冊。帳號名稱（不分大小寫）＋密碼。密碼在手機上用 PBKDF2（60 萬次）＋HKDF 算出「登入值 auth」（伺服器只存雜湊）和「開鎖鑰匙」；真正鎖資料的是隨機的資料鑰匙 DK（AES-GCM），伺服器只存被鎖住的 DK（`wrapped`），救援碼（24 字 Crockford base32）鎖另一份（`rec_wrapped`）。`/api/days`、`/api/settings` 的內容在前端 `api()` 加解密，伺服器只看得到日期和密文。登入錯 8 次鎖 15 分鐘。換密碼（救援後）會登出其他裝置。
-- 前端：`S.au`（註冊／登入／救援碼畫面）、`S.onb`（第一次使用引導：怎麼用、習慣、生理週期），總覽有「給 Plan P 意見」（`/api/feedback`，**不加密**，畫面上寫清楚），設定頁有登出、刪除帳號。救援碼確認存好之前存在 localStorage `rc`，關掉再開還會看到。
+- 前端：`S.au`（註冊／登入／救援碼畫面）、`S.onb`（第一次使用引導四頁：怎麼用、搭配 AI、習慣、生理週期；每頁有「上一步」，按「略過」會先彈出確認），總覽有「給 Plan P 意見」（`/api/feedback`，**不加密**，畫面上寫清楚），設定頁有登出、刪除帳號。救援碼確認存好之前存在 localStorage `rc`，關掉再開還會看到。
 - **Peiya 看得到的**：帳號名稱、每人存了哪幾天（日期）、回饋內容。**看不到**：計畫、日記、心情、設定的內容。
 
 ## 隱私（很重要）
@@ -63,6 +63,7 @@
 - 個人化的東西都放這裡，不要寫死在程式碼裡：`appName`、`projects`（`[{id,name,start,end}]`）、`habits`（`[{k,label,sub,emo}]`；`emo` 是打開開關時冒出的 emoji，預設 ⭐️）、`maxPer`（1–5）、`cycle`（`{on,len,marks,starts,start}`；`marks` 是標過「月經中」的每一天，`starts`／`start` 由 `marks` 算出：每一段連續標記的第一天，`start` 是最新那個）、`sleepGoal`（`{at,wake}`）、`ideas`（靈感，`[{id,t,at}]`，`at` 是記下的時間毫秒；是使用者內容不是設定，但因為不屬於某一天，跟設定存在一起；設定 API 上限因此放寬到 200 KB）、`moodTags`、`bodyTags`、`hiddenMood`、`hiddenBody`。預設值在 `index.html` 的 `DEFAULTS`。
 - 總覽預設是開放式行事曆（沒有結束日，一直延續；打開時捲到今天附近）。「專案」是其中有名字的一段期間，總覽上方可切換「全部／某專案」。
 - 設定頁入口：總覽左上角齒輪。
+- **使用說明**：總覽左上角齒輪旁的問號 →「使用說明」內頁（`helpSections()`，每個功能一列白話說明，含專案、拖曳排序等）。每列可帶 `{go,q,miss}`：點「在哪裡 ›」跳到那頁、用 `spotlight()` 框出 `q` 找到的元素約 3 秒（`data-hl` 是給它找的掛鉤）。**新增或改功能時，記得一起更新這裡的說明。**
 
 ## 資料結構（一天一筆，存在 `days` 表的 body）
 ```json

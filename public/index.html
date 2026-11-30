@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="計畫日記">
+<meta name="apple-mobile-web-app-title" content="Plan P">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<title>計畫日記</title>
+<title>Plan P</title>
 <style>
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
@@ -42,6 +42,12 @@ input,textarea{font:inherit;color:inherit}
 .link:disabled{opacity:.35}
 .title{padding:2px 16px 0;font-size:34px;font-weight:700;letter-spacing:.3px}
 .subtitle{padding:2px 16px 10px;color:var(--label2);font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.phase-btn{padding:0;background:none;border:0;font:inherit;cursor:pointer;vertical-align:baseline}
+.phase-tip{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer}
+.phase-tip .more{color:var(--tint);margin-left:6px;white-space:nowrap}
+.guide-row{padding:12px 16px}.guide-row+.guide-row{border-top:.5px solid var(--sep)}
+.guide-row b{display:block;font-size:13px;color:var(--label2);font-weight:600;margin-bottom:3px}
+.guide-row div{font-size:16px;line-height:1.5}
 .phase{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 /* week strip */
@@ -229,6 +235,24 @@ body.tab-plan{--tint:#C35230;--tint-soft:rgba(195,82,48,.16);--on-tint:#FFFFFF}
 .lock .err{color:var(--red);font-size:14px;text-align:center;margin-top:10px;min-height:18px}
 .lock .field{margin:0 16px;background:var(--card);border-radius:12px}
 .lock .field input{width:100%;border:0;outline:0;background:transparent;padding:14px 16px;font-size:17px}
+/* Plan P：註冊／登入／救援碼／第一次使用 */
+.lock .field+.field{margin-top:10px}
+.lock .tag{text-align:center;color:var(--tint);font-weight:600;font-size:15px;margin-top:2px}
+.lock .hint{margin:10px 24px 0;font-size:13px;color:var(--label2);line-height:1.5}
+.lnk{display:block;margin:12px auto 0;color:var(--tint);font-size:15px;padding:6px 10px}
+.bigbtn:disabled{opacity:.4}
+.reccode{margin:0 16px;padding:18px 12px;background:var(--card);border-radius:12px;text-align:center;font:600 20px/1.6 ui-monospace,Menlo,monospace;letter-spacing:1px;word-break:break-all;user-select:all;-webkit-user-select:all}
+.checkrow{display:flex;gap:10px;align-items:center;justify-content:center;margin:18px 20px 0;font-size:16px}
+.checkrow input{width:22px;height:22px;accent-color:var(--tint)}
+.onb{padding-bottom:40px}
+.onb .dots{display:flex;gap:7px;justify-content:center;margin:4px 0 22px}
+.onb .dots i{width:7px;height:7px;border-radius:50%;background:var(--fill2)}
+.onb .dots i.on{background:var(--tint)}
+.onb h2{margin:0 20px 6px;font-size:28px;font-weight:700}
+.onb>p{margin:0 20px 16px;color:var(--label2);font-size:15px;line-height:1.5}
+.onb .tip{display:flex;gap:12px;align-items:flex-start;margin:0 16px 10px;padding:14px;background:var(--card);border-radius:12px;font-size:16px;line-height:1.45}
+.onb .tip .s{color:var(--label2);font-size:14px;margin-top:3px}
+.onb .tip b.n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:1px}
 textarea.summary{display:block;width:calc(100% - 32px);margin:10px 16px 0;height:40vh;border:0;border-radius:10px;background:var(--card);padding:12px 14px;font-size:14px;line-height:1.5;resize:none}
 </style>
 </head>
@@ -249,7 +273,7 @@ const BODIES=["💪 有精神","🙂 普通","😮‍💨 累","🤕 不舒服"]
 const SLEEPQ=["😴 睡飽","🙂 還行","🥱 睡不夠","🌀 早醒睡不回去","😵 太晚睡"];
 const DOW=["日","一","二","三","四","五","六"];
 // 個人設定都存在雲端 settings（設定頁可改），這裡是沒設定時的預設值
-const DEFAULTS={appName:"計畫日記",maxPer:3,
+const DEFAULTS={appName:"Plan P",maxPer:3,
   habits:[{k:"sleep",label:"早睡",sub:""},{k:"move",label:"運動",sub:""},{k:"read",label:"閱讀",sub:""}],
   cycle:{on:false,start:"",len:28,starts:[],marks:[]},sleepGoal:{at:"",wake:""},ideas:[],projects:[],moodTags:[],bodyTags:[],hiddenMood:[],hiddenBody:[]};
 const PULL_MS=60000;
@@ -269,7 +293,7 @@ const md=s=>{const d=parse(s);return (d.getMonth()+1)+"/"+d.getDate()};
 const isYmd=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"");
 function cycleRuns(mk){ const a=[...(mk||new Set((S.settings.cycle||{}).marks||[]))].filter(isYmd).sort(), r=[];
   a.forEach(d=>{ const l=r[r.length-1]; if(l&&addDays(l.end,1)===d){ l.end=d; l.len++; } else r.push({start:d,end:d,len:1}); }); return r; }
-function phaseOf(s,mk){
+function phaseBase(s,mk){
   const cy=S.settings.cycle||{}; if(!cy.on) return null;
   mk=mk||new Set(cy.marks||[]); const runs=cycleRuns(mk); if(!runs.length) return null;
   const len=Math.max(15,Math.min(60,+cy.len||28)), t=todayStr(), y=addDays(t,-1);
@@ -281,23 +305,42 @@ function phaseOf(s,mk){
   if(mk.has(s)){ day=diff+1; men=day; }
   else if(next){ day=diff+1; men=anchor.len; }
   else { day=((diff%len)+len)%len+1;
-    men=(i<0||diff>=len)?avg:(s>t&&anchor.end>=y?Math.max(anchor.len,avg):anchor.len); }
+    men=(i<0||diff>=len)?avg:(s>=t&&anchor.end>=y?Math.max(anchor.len,avg):anchor.len); }
   if(day<=men) return {k:"men",name:"月經期",day,c:"var(--p-men)",pred:!mk.has(s),tip:"休息、回顧，做最低版本就好"};
   if(day<=12) return {k:"fol",name:"濾泡期",day,c:"var(--p-fol)",tip:"精力回升，適合開新計畫、學新東西"};
   if(day<=16) return {k:"ovu",name:"排卵期",day,c:"var(--p-ovu)",tip:"表達力最好：錄音、拍攝、社交"};
   return {k:"lut",name:"黃體期",day,c:"var(--p-lut)",tip:"適合細節、整理、收尾；早點睡"};
 }
+// 生理週期小指南（public/cycle-guide.md）：「## 時期」底下每行「標題：內容」；「一句話」顯示在計畫頁
+let GUIDE=null;
+function parseGuide(md){ const g={phases:{},raw:""}; let cur=null; const keep=[];
+  String(md||"").split(/\r?\n/).forEach(line=>{ const m=line.match(/^##\s*(.+?)\s*$/);
+    if(m){ cur=g.phases[m[1]]={one:"",rows:[]}; keep.push(line); return; }
+    if(!cur) return; const t=line.trim(); if(!t) return; keep.push(t);
+    const kv=t.match(/^([^：:]{1,12})[：:]\s*(.+)$/);
+    if(kv){ if(kv[1]==="一句話") cur.one=kv[2]; else cur.rows.push([kv[1],kv[2]]); } else cur.rows.push(["",t]); });
+  g.raw=keep.join("\n"); return Object.keys(g.phases).length?g:null; }
+function loadGuide(){ if(!GUIDE) try{ GUIDE=parseGuide(ls.get("cache_guide")); }catch(e){}
+  fetch("/cycle-guide.md",{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+  const g=parseGuide(t); if(!g) return; const ch=!GUIDE||GUIDE.raw!==g.raw; GUIDE=g; ls.set("cache_guide",t);
+  if(ch&&!isEditing()&&!sheetCtx) render(); }).catch(()=>{}); }
+function phaseOf(s,mk){ const p=phaseBase(s,mk), g=p&&GUIDE&&GUIDE.phases[p.name]; if(g&&g.one) p.tip=g.one; return p; }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rid=()=>Math.random().toString(36).slice(2,9);
+// 中文（注音、拼音）輸入法還在選字時按 Enter 只是確認選字，不能當成送出
+const composing=e=>e.isComposing||e.keyCode===229;
 
 // ---------- state ----------
 const S={tab:"plan",sel:todayStr(),days:{},dbState:"loading",adding:null,saving:0,lastErr:null,passcode:"",lockErr:"",overDay:null,overPage:null,overScroll:0};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 {const t=ls.get("tab");if(t)S.tab=t;}
-S.passcode=ls.get("passcode")||"";
+// 兩種模式：一般（自己部署的一份，用通行碼）／ multi（Plan P 測試站：每人一個帳號，內容在手機上加密才上傳）
+// 模式由伺服器決定（/api/mode），記在 localStorage；開 App 時會再確認一次
+let MULTI=ls.get("mode")==="multi";
+S.passcode=MULTI?(ls.get("token")||""):(ls.get("passcode")||"");
 // 本機測試站不用通行碼（伺服器那邊也只在 localhost 放行）
 const IS_LOCAL=location.hostname==="localhost"||location.hostname==="127.0.0.1";
-if(IS_LOCAL) S.passcode="local-dev";
+if(IS_LOCAL&&!MULTI) S.passcode="local-dev";
 // 上次看到的資料（讓 App 一打開就有內容、離線也看得到）
 try{const c=JSON.parse(ls.get("cache_days")||"null");if(c&&typeof c==="object")S.days=c;}catch(e){}
 // 設定（自訂的心情／身體標籤）
@@ -350,14 +393,67 @@ function queueWrite(date,body){
 class ApiError extends Error{constructor(code){super(code);this.code=code;}}
 async function api(method,path,body){
   if(!S.passcode) throw new ApiError("auth");
+  // Plan P 測試站：每天的資料和設定在這裡先上鎖才送出，拿回來再在手機上解開
+  const secret=MULTI&&(path.startsWith("/api/days")||path==="/api/settings");
+  if(secret&&body){ if(!DK) throw new ApiError("auth"); body={c:await seal(DK,te.encode(JSON.stringify(body)))}; }
   let r;
   try{
     r=await fetch(path,{method,headers:{"Authorization":"Bearer "+S.passcode,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
   }catch(e){throw new ApiError("offline");}
   if(r.status===401) throw new ApiError("auth");
   if(!r.ok) throw new ApiError("http_"+r.status);
-  return r.json();
+  const j=await r.json();
+  if(secret&&method==="GET"){
+    if(!DK) throw new ApiError("auth");
+    try{ if(Array.isArray(j)) return await Promise.all(j.map(async x=>Object.assign(await decJ(x.c),{date:x.date})));
+      return j&&j.c?await decJ(j.c):{}; }
+    catch(e){ throw new ApiError("decrypt"); }
+  }
+  return j;
 }
+// ---------- Plan P：帳號和加密 ----------
+// 密語 →（PBKDF2，在手機上算）→ 登入用的值 auth（伺服器只存它的雜湊）＋ 開鎖用的鑰匙 wrap（不離開手機）
+// 真正鎖資料的是隨機的「資料鑰匙」DK；伺服器存的是被 wrap 鎖住的 DK。救援碼也能打開另一份被鎖住的 DK。
+const te=new TextEncoder(), td=new TextDecoder();
+let DK=null;
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function b64(u){ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pbkdf(pass,salt){ const k=await crypto.subtle.importKey("raw",te.encode(pass.normalize("NFKC")),"PBKDF2",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:600000},k,256)); }
+async function hkdf(ikm,info){ const k=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(0),info:te.encode(info)},k,256)); }
+async function keysFrom(ikm,kind){ return {auth:b64(await hkdf(ikm,"planp-"+kind+"-auth")),
+  wrap:await crypto.subtle.importKey("raw",await hkdf(ikm,"planp-"+kind+"-wrap"),"AES-GCM",false,["encrypt","decrypt"])}; }
+const importDK=raw=>crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);
+async function seal(key,u8){ const iv=rnd(12), ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,u8));
+  const out=new Uint8Array(12+ct.length); out.set(iv); out.set(ct,12); return b64(out); }
+async function unseal(key,s){ const u=unb64(s); return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.subarray(0,12)},key,u.subarray(12))); }
+const decJ=async c=>JSON.parse(td.decode(await unseal(DK,c)));
+// 救援碼：24 個字（去掉容易看錯的 I、L、O、U），每 4 個一組
+const RC="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function newRecCode(){ const u=rnd(15); let bits=0,val=0,out="";
+  for(const x of u){ val=(val<<8)|x; bits+=8; while(bits>=5){ out+=RC[(val>>(bits-5))&31]; bits-=5; } val&=(1<<bits)-1; }
+  return out.match(/.{4}/g).join("-"); }
+const normCode=s=>String(s||"").toUpperCase().replace(/O/g,"0").replace(/[IL]/g,"1").replace(/[^0-9A-Z]/g,"");
+const nameKey=s=>String(s||"").normalize("NFKC").trim().toLowerCase();
+async function authApi(action,body){
+  let r;
+  try{ r=await fetch("/api/auth/"+action,{method:"POST",headers:{"Content-Type":"application/json",...(S.passcode?{"Authorization":"Bearer "+S.passcode}:{})},body:JSON.stringify(body||{}),cache:"no-store"}); }
+  catch(e){ throw new ApiError("offline"); }
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new ApiError(j.error||("http_"+r.status)); e.wait=j.wait; throw e; }
+  return j;
+}
+const LOCAL_KEYS=["token","dkey","acct","onb","rc","cache_days","cache_settings","unsaved","unsaved_settings","ovProj","tab"];
+function wipeLocal(){ LOCAL_KEYS.forEach(k=>ls.del(k)); }
+// 登入成功：換了帳號就先清掉這台裝置上別人的快取
+async function signedIn(token,name,dkRaw){
+  if(nameKey(ls.get("acct"))!==nameKey(name)){ wipeLocal(); S.days={}; failed={}; settingsUnsaved=false; S.settings=normSettings(null); }
+  ls.set("token",token); ls.set("dkey",b64(dkRaw)); ls.set("acct",name);
+  S.passcode=token; DK=await importDK(dkRaw); S.lockErr=""; S.dbState="loading";
+}
+async function logout(){ try{ await authApi("logout",{}); }catch(e){} wipeLocal(); location.reload(); }
 const putDay=(date,body)=>api("PUT","/api/days/"+encodeURIComponent(date),body);
 
 async function flush(date){
@@ -396,7 +492,8 @@ function retryFailed(){
 }
 function errText(c){
   if(c==="offline") return "沒有網路，連上後會自動補存";
-  if(c==="auth") return "通行碼不對";
+  if(c==="auth") return MULTI?"請再登入一次":"通行碼不對";
+  if(c==="decrypt") return "資料解不開，請重新登入";
   return "儲存失敗，稍後會自動再試";
 }
 
@@ -425,6 +522,9 @@ async function pull(){
   }finally{pulling=false;}
 }
 function lock(msg){
+  if(MULTI){ // 登入過期（例如在別台裝置換了密語）：回到登入畫面，帳號名稱幫他填好
+    S.passcode=""; DK=null; ls.del("token"); ls.del("dkey"); S.dbState="auth";
+    S.au={step:"login",name:ls.get("acct")||"",err:"請再登入一次"}; closeSheet(); render(); return; }
   S.passcode=""; ls.del("passcode"); S.dbState="auth"; S.lockErr=msg||""; closeSheet(); render();
 }
 function setSaving(){
@@ -456,7 +556,9 @@ function carried(date){
 const app=document.getElementById("app");
 function isEditing(){ if(typeof SL!=="undefined"&&SL) return true; const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type!=="checkbox"))}
 function render(){
-  if(S.dbState==="auth") return renderLock();
+  if(S.onb) return renderOnb();
+  if(S.au) return renderAuth();   // Plan P：還在註冊／登入／看救援碼
+  if(S.dbState==="auth") return MULTI?renderAuth():renderLock();
   document.body.classList.toggle("tab-plan",S.tab==="plan"); openRow=null;
   if(CM&&CM.open&&S.tab==="over") CM=null;
   document.getElementById("tabbar").style.display="";
@@ -478,7 +580,7 @@ function header(title,extra){
   return `<div class="topbar">${S.sel!==todayStr()?`<button class="link" data-act="today">今天</button>`:""}<span class="status" data-status></span></div>
   <div class="title">${title}</div>
   <div class="subtitle">${d.getMonth()+1}月${d.getDate()}日 星期${DOW[d.getDay()]}
-   ${phasePill(p)}${extra||""}</div>
+   ${p?`<button class="phase-btn" data-act="phaseGuide" data-date="${S.sel}" aria-label="${p.name}小指南">${phasePill(p)}</button>`:""}${extra||""}</div>
   ${weekStrip()}${banner()}`;
 }
 function banner(){
@@ -502,6 +604,154 @@ function renderLock(){
   f.addEventListener("submit",e=>{e.preventDefault();const v=document.getElementById("passin").value.trim();if(!v)return;
     S.passcode=v; ls.set("passcode",v); S.lockErr=""; S.dbState="loading"; document.getElementById("passin").blur(); render(); pull();});
 }
+// ---------- Plan P：註冊／登入／救援碼 ----------
+const auField=(f,ph,type,ac,extra="")=>`<div class="field"><input data-af="${f}" type="${type}" placeholder="${ph}" autocomplete="${ac}" value="${esc((S.au||{})[f]||"")}" ${extra}></div>`;
+const noCaps='autocapitalize="off" autocorrect="off" spellcheck="false"';
+function renderAuth(force){
+  document.getElementById("tabbar").style.display="none"; document.body.classList.remove("tab-plan");
+  const a=S.au||(S.au={step:"welcome"}), st=a.step;
+  if(!force&&app.firstElementChild&&app.firstElementChild.dataset.auk===st){ const el=app.querySelector(".err"); if(el) el.textContent=a.err||""; return; }
+  const back=to=>`<button class="lnk" type="button" data-au="go" data-s="${to}">返回</button>`;
+  const form=(inner,btn,extra="")=>`<form class="lock" id="auform" data-auk="${st}" autocomplete="on">${inner}
+    <button class="bigbtn" type="submit">${btn}</button><div class="err">${esc(a.err||"")}</div>${extra}</form>`;
+  let h="";
+  if(st==="welcome") h=`<div class="lock" data-auk="welcome"><h1>Plan P</h1><div class="tag">給 P 人的計畫表</div>
+    <p style="margin-top:14px">每天只排一點點，做不完也沒關係，<br>沒做完的事會等你決定。</p>
+    <button class="bigbtn" type="button" data-au="go" data-s="signup">我有邀請碼</button>
+    <button class="bigbtn ghost" type="button" data-au="go" data-s="login">我已經有帳號</button>
+    <div class="hint" style="text-align:center;margin-top:22px">你寫的內容會先在這支手機上鎖起來，才存到雲端。<br>連做這個 App 的 Peiya 也看不到。</div></div>`;
+  else if(st==="signup") h=form(`<h1>建立帳號</h1><p>想一句只有你知道的「密語」，<br>它是打開你資料的鑰匙。</p>
+    ${auField("invite","邀請碼","text","off",noCaps)}
+    ${auField("name","帳號名稱（可以用中文）","text","username",noCaps+' maxlength="30"')}
+    ${auField("pass","密語（至少 8 個字，可以是一句話）","password","new-password")}
+    ${auField("pass2","再輸入一次密語","password","new-password")}
+    <div class="hint">換手機時用帳號名稱和密語登入。密語不會傳到伺服器，忘了沒有人能幫你重設，只能用下一步拿到的救援碼救回來。</div>`,"建立帳號",back("welcome"));
+  else if(st==="login") h=form(`<h1>登入</h1><p>輸入你的帳號名稱和密語。</p>
+    ${auField("name","帳號名稱","text","username",noCaps)}
+    ${auField("pass","密語","password","current-password")}`,"登入",
+    `<button class="lnk" type="button" data-au="go" data-s="recover">忘記密語？用救援碼</button>${back("welcome")}`);
+  else if(st==="recover") h=form(`<h1>用救援碼救回</h1><p>輸入帳號名稱，和建立帳號時拿到的救援碼。</p>
+    ${auField("name","帳號名稱","text","username",noCaps)}
+    ${auField("code","救援碼（例如 AB12-CD34-…）","text","off",'autocapitalize="characters" autocorrect="off" spellcheck="false"')}`,"下一步",back("login"));
+  else if(st==="newpass") h=form(`<h1>設定新的密語</h1><p>救回來了！請設定一個新的密語，<br>之後用它登入。</p>
+    <input type="text" autocomplete="username" value="${esc(a.name||"")}" style="display:none">
+    ${auField("pass","新的密語（至少 8 個字）","password","new-password")}
+    ${auField("pass2","再輸入一次","password","new-password")}`,"完成");
+  else if(st==="code") h=`<div class="lock" data-auk="code"><h1>你的救援碼</h1><p>忘記密語時，只有它能救回你的資料。<br>連 Peiya 也沒辦法幫你找回，請現在存好。</p>
+    <div class="reccode">${esc(a.code.slice(0,14))}<br>${esc(a.code.slice(15))}</div>
+    <button class="bigbtn ghost" type="button" data-au="copyCode">複製救援碼</button>
+    <div class="hint" style="text-align:center">可以截圖，或貼到備忘錄、密碼 App。</div>
+    <label class="checkrow"><input type="checkbox" data-af="saved" ${a.saved?"checked":""}>我已經存好了</label>
+    <button class="bigbtn" type="button" data-au="codeDone" ${a.saved?"":"disabled"}>下一步</button></div>`;
+  app.innerHTML=h;
+}
+function auGo(step,keep){ S.au=Object.assign({name:(S.au||{}).name||""},keep||{},{step}); renderAuth(true); window.scrollTo(0,0); }
+function auErrText(e,step){
+  const c=e&&e.code;
+  if(c==="bad_invite") return "邀請碼不對，再確認一次";
+  if(c==="name_taken") return "這個帳號名稱有人用了，換一個試試";
+  if(c==="bad_login") return step==="recover"?"帳號名稱或救援碼不對":"帳號名稱或密語不對";
+  if(c==="locked") return `試太多次了，請 ${e.wait||15} 分鐘後再試`;
+  if(c==="offline") return "連不上網路，請確認後再試";
+  return "出了點問題，請再試一次";
+}
+async function auSubmit(form){
+  const a=S.au; if(!a||a.busy) return;
+  const v=k=>String(a[k]||"").trim(), btn=form.querySelector('[type="submit"]');
+  const err=m=>{ a.err=m; const el=form.querySelector(".err"); if(el) el.textContent=m; };
+  const st=a.step, pass=String(a.pass||"");
+  if(st==="signup"&&!v("invite")) return err("請輸入邀請碼");
+  if(["signup","login","recover"].includes(st)&&!nameKey(a.name)) return err("請輸入帳號名稱");
+  if(st==="recover"&&normCode(a.code).length!==24) return err("救援碼是 24 個字（不含 -），再確認一次");
+  if(st==="login"&&!pass) return err("請輸入密語");
+  if((st==="signup"||st==="newpass")){ if(pass.length<8) return err("密語至少要 8 個字"); if(pass!==String(a.pass2||"")) return err("兩次輸入的密語不一樣"); }
+  a.busy=true; const lbl=btn.textContent; btn.disabled=true; btn.textContent="處理中…"; err("");
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  try{
+    const name=v("name");
+    if(st==="signup"){
+      const salt=rnd(16), k=await keysFrom(await pbkdf(pass,salt),"pw"), dk=rnd(32);
+      const code=newRecCode(), rk=await keysFrom(te.encode(normCode(code)),"rec");
+      const r=await authApi("signup",{invite:v("invite"),name,salt:b64(salt),auth:k.auth,wrapped:await seal(k.wrap,dk),recAuth:rk.auth,recWrapped:await seal(rk.wrap,dk)});
+      await signedIn(r.token,r.name,dk);
+      ls.set("rc",code); ls.set("onb","1");   // 救援碼確認存好之前，關掉 App 再打開也會再看到一次
+      a.busy=false; auGo("code",{code}); return;
+    }
+    if(st==="login"){
+      const {salt}=await authApi("start",{name}), k=await keysFrom(await pbkdf(pass,unb64(salt)),"pw");
+      const r=await authApi("login",{name,auth:k.auth});
+      await signedIn(r.token,r.name,await unseal(k.wrap,r.wrapped)); a.busy=false; S.au=null; render(); pull(); return;
+    }
+    if(st==="recover"){
+      const rk=await keysFrom(te.encode(normCode(a.code)),"rec"), r=await authApi("recover",{name,recAuth:rk.auth});
+      const dk=await unseal(rk.wrap,r.recWrapped); await signedIn(r.token,r.name,dk); a.busy=false; auGo("newpass",{name:r.name,dk}); return;
+    }
+    if(st==="newpass"){
+      const salt=rnd(16), k=await keysFrom(await pbkdf(pass,salt),"pw");
+      await authApi("repass",{salt:b64(salt),auth:k.auth,wrapped:await seal(k.wrap,a.dk)});
+      a.busy=false; S.au=null; render(); pull(); toast("新的密語設定好了"); return;
+    }
+  }catch(e){ err(auErrText(e,st)); }
+  a.busy=false; if(btn.isConnected){ btn.disabled=false; btn.textContent=lbl; }
+}
+// ---------- Plan P：第一次使用（陽春版 onboarding） ----------
+const newOnb=()=>({step:0,habits:DEFAULTS.habits.map(h=>Object.assign({},h,{on:true})),newHab:"",cyc:false,start:"",len:28});
+function renderOnb(force){
+  document.getElementById("tabbar").style.display="none"; document.body.classList.remove("tab-plan");
+  const o=S.onb, key="onb"+o.step;
+  if(!force&&app.firstElementChild&&app.firstElementChild.dataset.auk===key) return;
+  let h=`<div class="onb" data-auk="${key}"><div class="topbar">${o.step<2?`<button class="link" data-onb="finish">略過</button>`:""}</div>
+    <div class="dots">${[0,1,2].map(i=>`<i class="${i===o.step?"on":""}"></i>`).join("")}</div>`;
+  if(o.step===0) h+=`<h2>歡迎來到 Plan P</h2><p>花一分鐘，認識怎麼用。</p>
+    ${[["每天分上午、下午、晚上","每個時段最多 3 件。少排一點，比較做得完。"],
+       ["沒做完的事會「順延」","晚上 9 點後還沒勾的事，會等你決定：排到別天，或放下。放下也是一種完成。"],
+       ["日記和總覽","日記頁記心情、身體和睡眠；總覽可以看每天的完成圈圈。"]]
+      .map(([t,s],i)=>`<div class="tip"><b class="n">${i+1}</b><div><b>${t}</b><div class="s">${s}</div></div></div>`).join("")}
+    <button class="bigbtn" data-onb="next">下一步</button>`;
+  if(o.step===1) h+=`<h2>想養成哪些習慣？</h2><p>計畫頁每天可以打勾。關掉的不會出現，自己加的按垃圾桶可以拿掉。</p>
+    <div class="group">${o.habits.map((x,i)=>`<div class="row plain"><span class="txt">${esc(x.label)}</span>${x.mine?`<button class="trash-btn" data-onb="rmHab" data-i="${i}" aria-label="移除">${trashSvg}</button>`:`<button class="sw ${x.on?"on":""}" data-onb="hab" data-i="${i}" aria-label="${esc(x.label)}"></button>`}</div>`).join("")}
+      <div class="row plain"><input class="set-in" data-of="newHab" value="${esc(o.newHab)}" placeholder="自己加一個，例如：喝水" maxlength="20" enterkeyhint="done"><button class="link" data-onb="addHab" style="font-weight:600">新增</button></div></div>
+    <button class="bigbtn" data-onb="next">下一步</button>`;
+  if(o.step===2) h+=`<h2>要記錄生理週期嗎？</h2><p>開了之後，日期下面會用小點標出月經期、濾泡期、排卵期和黃體期。</p>
+    <div class="seg"><button class="${o.cyc?"on":""}" data-onb="cyc" data-v="1">要記錄</button><button class="${o.cyc?"":"on"}" data-onb="cyc" data-v="0">先不用</button></div>
+    <div class="sec-f" style="padding-top:0;margin-bottom:14px">生理週期和心情、精力、專注力息息相關。期望透過關照身體週期並掌握其節律，讓我們在這個推崇目標導向的時代，找回自己的步調。</div>
+    ${o.cyc?`<div class="group"><div class="row plain"><span class="txt">最近一次第 1 天</span><input class="set-in small" type="date" data-of="start" max="${todayStr()}" value="${esc(o.start)}"></div>
+      <div class="row plain"><span class="txt">一輪大約幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-of="len" value="${esc(o.len)}"></div></div>
+      <div class="sec-f">不確定可以先空著。之後在計畫頁長按日期，就能標記哪幾天是月經中。</div>`:""}
+    <button class="bigbtn" data-onb="finish">開始使用</button>`;
+  h+=`<div class="sec-f" style="text-align:center;padding-top:16px">這些之後都能在「總覽 → 左上角齒輪」改。</div></div>`;
+  app.innerHTML=h;
+}
+function onbFinish(){
+  const o=S.onb, st=S.settings;
+  st.habits=o.habits.filter(x=>x.on).map(({k,label,sub})=>({k,label,sub:sub||""}));
+  if(o.cyc){ const c=st.cycle; c.on=true; const n=Math.round(+o.len); c.len=n>=15&&n<=60?n:28;
+    if(isYmd(o.start)&&o.start<=todayStr()){ const t=todayStr(), mk=new Set(c.marks); for(let k=0;k<5;k++){ const d=addDays(o.start,k); if(d>t) break; mk.add(d); } c.marks=[...mk].sort(); syncStarts(c); } }
+  S.onb=null; ls.del("onb"); S.tab="plan"; S.sel=todayStr(); ls.set("tab","plan");
+  saveSettings(); render(); window.scrollTo(0,0);
+}
+app.addEventListener("submit",e=>{ if(e.target.id==="auform"){ e.preventDefault(); auSubmit(e.target); } });
+function auInput(e){ const t=e.target;
+  if(t.dataset.af&&S.au){ S.au[t.dataset.af]=t.type==="checkbox"?t.checked:t.value;
+    if(t.dataset.af==="saved"){ const b=app.querySelector('[data-au="codeDone"]'); if(b) b.disabled=!t.checked; } }
+  if(t.dataset.of&&S.onb) S.onb[t.dataset.of]=t.value; }
+app.addEventListener("input",auInput); app.addEventListener("change",auInput);
+app.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!composing(e)&&e.target.dataset.of==="newHab"){ e.preventDefault(); const b=app.querySelector('[data-onb="addHab"]'); if(b) b.click(); } });
+app.addEventListener("click",e=>{
+  const b=e.target.closest("[data-au],[data-onb]"); if(!b) return;
+  const au=b.dataset.au, ob=b.dataset.onb;
+  if(au==="go") return auGo(b.dataset.s);
+  if(au==="copyCode"){ copyText(S.au.code).then(()=>toast("已複製")).catch(()=>toast("請長按救援碼 → 拷貝")); return; }
+  if(au==="codeDone"){ if(!S.au.saved) return; S.au=null; ls.del("rc"); S.onb=newOnb(); ls.set("onb","1"); render(); window.scrollTo(0,0); pull(); return; }
+  const o=S.onb; if(!ob||!o) return;
+  if(ob==="next"){ o.step++; renderOnb(true); window.scrollTo(0,0); return; }
+  if(ob==="hab"){ const x=o.habits[+b.dataset.i]; x.on=!x.on; b.classList.toggle("on",x.on); return; }
+  if(ob==="addHab"){ const t=String(o.newHab||"").trim(); if(!t) return; o.habits.push({k:rid(),label:t,sub:"",on:true,mine:true}); o.newHab=""; renderOnb(true);
+    const inp=app.querySelector('[data-of="newHab"]'); if(inp) inp.focus(); return; }
+  if(ob==="rmHab"){ o.habits.splice(+b.dataset.i,1); renderOnb(true); return; }
+  if(ob==="cyc"){ o.cyc=b.dataset.v==="1"; renderOnb(true); return; }
+  if(ob==="finish") return onbFinish();
+});
 // 前一週＋這週＋下一週並排在一條軌道上，手指拖就跟著動，放開吸附到最近的一週
 function weekStrip(){
   const mon=addDays(S.sel,-((parse(S.sel).getDay()+6)%7)), t=todayStr();
@@ -579,7 +829,8 @@ function renderPlan(){
   habits().forEach(([k,label,sub])=>{const on=!!(day.habits||{})[k];
     h+=`<div class="row plain"><span class="txt">${esc(label)}${sub?`<div class="meta">${esc(sub)}</div>`:""}</span><button class="sw ${on?"on":""}" data-act="habit" data-k="${k}" aria-label="${esc(label)}"></button></div>`;});
   if(!habits().length) h+=`<div class="empty">還沒有習慣，可以在總覽 → 設定新增</div>`;
-  h+=`</div>${phaseOf(S.sel)?`<div class="sec-f">${phaseOf(S.sel).name}：${phaseOf(S.sel).tip}</div>`:""}`;
+  const ph=phaseOf(S.sel);
+  h+=`</div>${ph?`<button class="sec-f phase-tip" data-act="phaseGuide" data-date="${S.sel}">${ph.name}：${esc(ph.tip)}<span class="more">看更多</span></button>`:""}`;
   return h+`</div>`; // #dayBody
 }
 // ---------- 心情／身體（多選，每個有程度 0~1） ----------
@@ -664,7 +915,8 @@ function renderOverview(){
   }
   const dn=droppedList().length;
   h+=`<div class="spacer"></div><div class="group"><button class="row plain" style="width:100%;text-align:left" data-act="openDropped">
-    <span class="txt">放下的事<div class="meta">回顧你選擇放下的事</div></span><span class="meta" style="font-size:15px">${dn} 件</span><span class="chev">›</span></button></div>`;
+    <span class="txt">放下的事<div class="meta">回顧你選擇放下的事</div></span><span class="meta" style="font-size:15px">${dn} 件</span><span class="chev">›</span></button>${MULTI?`
+    <button class="row plain" style="width:100%;text-align:left" data-act="feedback"><span class="txt">給 Plan P 意見<div class="meta">哪裡卡卡的、想要什麼，都可以說</div></span><span class="chev">›</span></button>`:""}</div>`;
   // 專案：只看那段期間；全部：從最早的紀錄（至少四週前）到兩週後，一直延續下去
   let start,end;
   if(proj){ start=proj.start; end=proj.end; }
@@ -719,6 +971,10 @@ function renderSettings(){
     ${cy.on?`<div class="row plain"><span class="txt">最近一次第 1 天</span><input class="set-in small" type="date" data-set="cycle.start" max="${todayStr()}" value="${esc(cy.start)}"></div>
     <div class="row plain"><span class="txt">一輪幾天</span><input class="set-in small" type="number" inputmode="numeric" min="15" max="60" data-set="cycle.len" value="${esc(cy.len)}"></div>`:""}</div>
     ${cy.on?`<div class="sec-f">${cy.marks.length?`已記錄：${cycleRuns().slice(-6).map(r=>`${md(r.start)}（${r.len} 天）`).join("、")}。`:""}在計畫或日記上排的日期<b>長按</b>，就能標記每一天是不是月經中。</div><div class="sec-f">月經期照你標的天數；還沒到的日子用過去的平均推估（沒有資料時 5 天）。到第 12 天是濾泡期、13–16 天排卵期，之後是黃體期。</div>`:""}`;
+  if(MULTI) h+=`<div class="sec-h"><b>帳號</b></div><div class="group"><div class="row plain"><span class="txt">帳號名稱</span><span class="meta" style="font-size:15px">${esc(ls.get("acct")||"")}</span></div></div>
+    <div class="sec-f">你的內容在這支手機上先鎖起來才存到雲端，只有你的密語或救援碼打得開。Peiya 看不到內容，只看得到有這個帳號、存了幾天的資料。</div>
+    <button class="bigbtn ghost" data-act="logout">登出</button>
+    <button class="bigbtn danger" data-act="delAcct">刪除帳號</button><div style="height:24px"></div>`;
   return h;
 }
 function projSheet(){
@@ -911,7 +1167,7 @@ const IMP_PER={"上午":"am","下午":"pm","晚上":"ev"};
 function parseImport(text){
   const days={}, errs=[]; let cur=null, badDate=false; const t=todayStr(), y0=new Date().getFullYear();
   String(text||"").split(/\r?\n/).forEach((raw,i)=>{
-    const line=raw.trim(); if(!line) return;
+    const line=raw.trim(); if(!line||/^(```|~~~)/.test(line)) return;
     let m=line.match(/^#{1,6}\s*(\d{1,2})\s*[\/／月]\s*(\d{1,2})/);
     if(m){ const mo=+m[1], da=+m[2];
       const mk=y=>{const d=new Date(y,mo-1,da); return d.getMonth()===mo-1&&d.getDate()===da?ymd(d):null;};
@@ -935,10 +1191,42 @@ function parseImport(text){
   }).filter(d=>d.pers.length);
   return {days:list,errs,add:list.reduce((n,d)=>n+d.add,0)};
 }
+// 給 AI 的說明：格式、今天日期、每段上限、接下來 7 天已經排的事、順延和靈感
+function aiPrompt(){
+  const t=todayStr(), td=parse(t), mp=maxPer(), dl=s=>`${md(s)}（週${DOW[parse(s).getDay()]}）`;
+  const L=[`我在用一個叫 ${S.settings.appName||DEFAULTS.appName} 的計畫 App，想請你陪我排接下來幾天的計畫，最後整理成 App 可以直接匯入的格式。`,
+    "",`今天是 ${td.getFullYear()} 年 ${dl(t)}。`,"",
+    "## App 的規則",
+    "- 每天分成上午、下午、晚上三個時段。",
+    `- 每個時段最多 ${mp} 件，這是刻意的上限，避免排太滿。寧可少排一點、留點空白。`,
+    "- 每件事寫短一點（一行能看完），最好是具體、做得完的一小步。"];
+  const ex=[];
+  for(let i=0;i<7;i++){ const ds=addDays(t,i), d=getDay(ds);
+    const per=PERIODS.map(([k,l])=>{ const a=(d[k]||[]).filter(x=>!x.movedTo).map(x=>x.t+(x.done?"（已完成）":"")); return a.length?`${l}：${a.join("；")}`:""; }).filter(Boolean);
+    if(per.length) ex.push(`- ${dl(ds)}　${per.join("　")}`); }
+  if(ex.length) L.push("","## 已經排好的事（不用再寫進去，新的事要跟它們一起算上限）",...ex);
+  if(phaseOf(t)){ L.push("","## 我的生理週期（App 推估，僅供參考）");
+    for(let i=0;i<7;i++){ const ds=addDays(t,i), p=phaseOf(ds); if(p) L.push(`- ${dl(ds)}：${p.name}第 ${p.day} 天`); }
+    if(GUIDE) L.push("","## 各時期適合做的事（參考就好，不是規定）",GUIDE.raw.replace(/^## /gm,"### "));
+    L.push("","排的時候可以參考週期：例如需要專注、收尾的事放在適合的時期，月經期少排一點、多留休息。但以我當下的感受為主，不要用週期替我下結論。"); }
+  const cr=carried(t); if(cr.length) L.push("","## 之前沒做完、還在等我決定的事（可以幫我挑幾件排進去，也可以建議放下）",...cr.map(x=>`- ${x.t}`));
+  const id=S.settings.ideas||[]; if(id.length) L.push("","## 我記下的靈感（還沒決定哪天做）",...id.map(x=>`- ${x.t}`));
+  L.push("","## 請這樣陪我排",
+    "1. 先問我這幾天想完成什麼、有沒有固定行程、精神大概怎麼樣，不要一開始就直接排。",
+    "2. 跟我討論、我同意之後，再把**新增的事**整理成下面的格式，放在一個程式碼區塊裡，方便我複製：",
+    "","```","## 12/1","上午：寫企劃；回信","下午：剪片","晚上：散步","```","",
+    "- 每天一個「## 月/日」，底下「上午：」「下午：」「晚上：」各一行，同時段多件用「；」分開。",
+    "- 沒有要排的時段那行就不用寫。",
+    "- 格式區塊裡不要加其他說明文字，說明寫在區塊外面。",
+    "- 語氣溫和，不要讓我有罪惡感；計畫會變是正常的。");
+  return L.join("\n");
+}
 function importSheet(){
   const c=sheetCtx, r=c.prev;
   let h=`<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>匯入計畫</h3><span style="width:34px"></span></div>
-   <div class="note">每一天用「## 月/日」開頭，底下寫「上午：」「下午：」「晚上：」，同一時段的多件事用「；」分開。原本的事項、日記和習慣都不會被改到。</div>
+   <div class="note"><b>想請 AI 幫忙排？</b>按下面的按鈕複製說明，貼給你常用的 AI（ChatGPT、Claude 都可以），跟它聊完後，把它給的計畫貼回這裡。</div>
+   <button class="bigbtn ghost" data-sact="copyAI" style="margin-top:8px">複製給 AI 的說明</button>
+   <div class="note">也可以自己寫：每一天用「## 月/日」開頭，底下寫「上午：」「下午：」「晚上：」，同一時段的多件事用「；」分開。原本的事項、日記和習慣都不會被改到。</div>
    <textarea class="imp" id="imptext" placeholder="## 11/24&#10;上午：寫企劃；回信&#10;下午：剪片&#10;晚上：散步">${esc(c.text||"")}</textarea>
    <button class="bigbtn ${r?"ghost":""}" data-sact="impPreview">預覽</button>`;
   if(!r) return h;
@@ -956,14 +1244,36 @@ function importSheet(){
   h+=r.add?`<button class="bigbtn" data-sact="impDo">匯入 ${r.add} 件</button>`:"";
   return h;
 }
-function refreshSheet(){ if(!sheetCtx) return; const fn={sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet}[sheetCtx.kind];
+// ---------- 生理週期小指南 ----------
+function phaseSheet(){ const p=phaseOf(sheetCtx.date); if(!p) return `<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>生理週期</h3><span style="width:34px"></span></div>`;
+  const g=GUIDE&&GUIDE.phases[p.name];
+  let h=`<div class="sheet-h"><button class="link" data-sact="close">關閉</button><h3>${p.name}</h3><span style="width:34px"></span></div>
+   <div class="note">${md(sheetCtx.date)} 是${p.name}第 ${p.day} 天${p.pred||sheetCtx.date>todayStr()?"（推估）":""}。</div>
+   <div class="note" style="font-size:17px;color:var(--label);font-weight:600">${esc(p.tip)}</div>`;
+  if(g&&g.rows.length) h+=`<div class="group" style="margin-top:12px">${g.rows.map(([k,v])=>`<div class="guide-row">${k?`<b>${esc(k)}</b>`:""}<div>${esc(v)}</div></div>`).join("")}</div>`;
+  return h+`<div class="note">這些是參考，不是規定。每個人的身體不一樣，照自己的感覺來就好。</div>`; }
+// ---------- Plan P：給意見、刪除帳號 ----------
+function feedbackSheet(){ return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>給 Plan P 意見</h3><span style="width:34px"></span></div>
+  <textarea class="summary" id="fbtext" style="height:28vh" maxlength="5000" placeholder="哪裡卡卡的、看不懂、想要什麼功能，都可以說。">${esc(sheetCtx.text||"")}</textarea>
+  <div class="note">這段文字<b>不會加密</b>：Peiya 會看到你的帳號名稱和這段內容，但看不到你的計畫和日記。</div>
+  <button class="bigbtn" data-sact="fbSend">送出</button>`; }
+function delAcctSheet(){ return `<div class="sheet-h"><button class="link" data-sact="close">取消</button><h3>刪除帳號</h3><span style="width:34px"></span></div>
+  <div class="note" style="font-size:15px">會刪掉這個帳號，和所有計畫、日記、設定，<b>沒辦法復原</b>。送出過的意見會保留，但不再連到你的帳號。</div>
+  <button class="bigbtn danger" data-sact="delAcctDo">確定刪除</button>`; }
+function refreshSheet(){ if(!sheetCtx) return; const fn={phase:phaseSheet,sched:schedSheet,edit:editSheet,summary:summarySheet,import:importSheet,tags:tagsSheet,proj:projSheet,habit:habitSheet,feedback:feedbackSheet,delacct:delAcctSheet}[sheetCtx.kind];
   const keep=document.getElementById("editinput"); if(keep) sheetCtx.t=keep.value;
+  const fb=document.getElementById("fbtext"); if(fb) sheetCtx.text=fb.value;
   const imp=document.getElementById("imptext"); if(imp) sheetCtx.text=imp.value;
   sheet.innerHTML=`<div class="grab"></div>`+fn(); }
 
 sheet.addEventListener("click",e=>{
   const b=e.target.closest("[data-sact]"); if(!b||!sheetCtx) return; const a=b.dataset.sact, c=sheetCtx;
   if(a==="close") return closeSheet();
+  if(a==="fbSend"){ const t=((document.getElementById("fbtext")||{}).value||"").trim(); if(!t) return toast("先寫點什麼吧"); b.disabled=true;
+    api("POST","/api/feedback",{text:t}).then(()=>{ closeSheet(); toast("收到了，謝謝你！"); })
+      .catch(e=>{ b.disabled=false; if(e.code==="auth") return lock(); toast(e.code==="offline"?"沒有網路，等等再送":"沒送出去，再試一次"); }); return; }
+  if(a==="delAcctDo"){ b.disabled=true; authApi("delete",{}).then(()=>{ wipeLocal(); location.reload(); })
+      .catch(()=>{ b.disabled=false; toast("沒刪成功，再試一次"); }); return; }
   if(a==="impPreview"){ c.text=(document.getElementById("imptext")||{}).value||""; c.prev=parseImport(c.text); refreshSheet();
     const f=sheet.querySelector(".imp-err,.imp-day"); if(f) f.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if(a==="impDo"){ c.text=(document.getElementById("imptext")||{}).value||c.text; const r=parseImport(c.text); if(!r.add) return;
@@ -972,6 +1282,7 @@ sheet.addEventListener("click",e=>{
     closeSheet(); render(); showUndo(`已匯入 ${r.add} 件`,snap); return; }
   if(a==="date"){c.date=b.dataset.d;return refreshSheet();}
   if(a==="per"){c.per=b.dataset.k;return refreshSheet();}
+  if(a==="copyAI"){ copyText(aiPrompt()).then(()=>toast("已複製，貼給 AI 就可以開始")).catch(()=>toast("複製失敗，請再按一次")); return; }
   if(a==="copySum"){ copyText(c.text).then(()=>toast("已複製，貼到 Claude 對話")).catch(()=>{const t=document.getElementById("sumtext");if(t){t.removeAttribute("readonly");t.focus();t.select();}toast("請長按文字 → 全選 → 拷貝");}); return; }
   if(a==="doSched"&&c.idea){
     const it=S.settings.ideas.find(i=>i.id===c.id); if(!it) return closeSheet();
@@ -1040,7 +1351,7 @@ sheet.addEventListener("click",e=>{
   if(a==="dropEdit"){ mutate(S.sel,d=>{const it=(d[c.origPer]||[]).find(i=>i.id===c.id); if(it){it.movedTo="dropped";it.droppedAt=Date.now();}}); toast("已放下"); return closeSheet(); }
   if(a==="delete"){ mutate(S.sel,d=>{d[c.origPer]=(d[c.origPer]||[]).filter(i=>i.id!==c.id)}); toast("已刪除"); return closeSheet(); }
 });
-sheet.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="editinput"){e.preventDefault();sheet.querySelector('[data-sact="saveEdit"]').click();}
+sheet.addEventListener("keydown",e=>{if(composing(e)) return; if(e.key==="Enter"&&e.target.id==="editinput"){e.preventDefault();sheet.querySelector('[data-sact="saveEdit"]').click();}
   if(e.key==="Enter"&&e.target.id==="taginput"){e.preventDefault();sheet.querySelector('[data-sact="addTag"]').click();}});
 
 // ---------- events ----------
@@ -1058,6 +1369,10 @@ document.addEventListener("click",e=>{
   if(a==="habitEdit"){const x=S.settings.habits.find(y=>y.k===b.dataset.k);
     openSheet("",{kind:"habit",k:x?x.k:null,label:x?x.label:"",sub:x?x.sub||"":""});refreshSheet();return;}
   if(a==="setMax"){S.settings.maxPer=+b.dataset.n;saveSettings();render();return;}
+  if(a==="feedback"){openSheet("",{kind:"feedback",text:""});refreshSheet();return;}
+  if(a==="phaseGuide"){openSheet("",{kind:"phase",date:b.dataset.date||S.sel});refreshSheet();return;}
+  if(a==="logout"){logout();return;}
+  if(a==="delAcct"){openSheet("",{kind:"delacct"});refreshSheet();return;}
   if(a==="cycleToggle"){const cy=S.settings.cycle;cy.on=!cy.on;saveSettings();render();return;}
   if(a==="openDropped"){S.overScroll=window.scrollY;S.overPage="dropped";render();window.scrollTo(0,0);return;}
   if(a==="overBack"){overBack();return;}
@@ -1096,6 +1411,7 @@ function commitAdd(input,keepOpen){
   S.adding=(keepOpen&&v&&(k==="side"||n<maxPer()))?k:null; render();
 }
 document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&composing(e)) return;   // 中文輸入法選字時按的 Enter，不是「送出」
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.set){e.preventDefault();e.target.blur();}
   if(e.target.id==="addinput"&&e.key==="Enter"){e.preventDefault();commitAdd(e.target,true);}
   if(e.target.id==="addinput"&&e.key==="Escape"){S.adding=null;render();}
@@ -1511,7 +1827,19 @@ let toastT=null;function toast(m){const t=document.getElementById("toast");t.tex
 let lastMin=-1;setInterval(()=>{const n=new Date();const key=n.getHours()*60+n.getMinutes();if(key!==lastMin){lastMin=key;if(!isEditing()&&!sheetCtx)render();}},30000);
 
 // ---------- boot ----------
-(function boot(){
+(async function boot(){
+  loadGuide();
+  // 先問伺服器是哪種模式（第一次打開才需要等；之後背景確認，有變就重新載入）
+  if(!ls.get("mode")){ try{ const m=await (await fetch("/api/mode",{cache:"no-store"})).json();
+      if(m&&m.mode){ ls.set("mode",m.mode); if(m.mode==="multi"){ location.reload(); return; } } }catch(e){} }
+  else fetch("/api/mode",{cache:"no-store"}).then(r=>r.json()).then(m=>{ if(m&&m.mode&&m.mode!==ls.get("mode")){ ls.set("mode",m.mode); location.reload(); } }).catch(()=>{});
+  if(MULTI){
+    const k=ls.get("dkey");
+    if(S.passcode&&k){ try{ DK=await importDK(unb64(k)); }catch(e){ S.passcode=""; } } else S.passcode="";
+    if(!S.passcode){ S.dbState="auth"; S.au={step:ls.get("acct")?"login":"welcome",name:ls.get("acct")||""}; render(); return; }
+    if(ls.get("rc")) S.au={step:"code",code:ls.get("rc")};
+    else if(ls.get("onb")) S.onb=newOnb();
+  }
   if(!S.passcode){S.dbState="auth";render();return;}
   render();
   setTimeout(()=>{if(S.dbState==="loading"){S.dbState="slow";if(!isEditing()&&!sheetCtx)render();}},10000);

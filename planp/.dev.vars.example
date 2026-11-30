@@ -1,0 +1,2 @@
+# 複製成 .dev.vars 給 Plan P 本機測試站用（不會進 git）
+INVITE_CODE=local-invite

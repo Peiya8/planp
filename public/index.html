@@ -43,6 +43,14 @@ input,textarea{font:inherit;color:inherit}
 .title{padding:2px 16px 0;font-size:34px;font-weight:700;letter-spacing:.3px}
 .subtitle{padding:2px 16px 10px;color:var(--label2);font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .inline-link{color:var(--tint);font-weight:600;margin-left:4px;text-decoration:none}
+.app-icon{display:flex;justify-content:center;margin-bottom:6px}
+.lock[data-auk="welcome"]{padding-top:max(36px,env(safe-area-inset-top))}
+.install{margin:0 16px 14px;padding:14px 16px;background:var(--card);border-radius:12px;font-size:14px;line-height:1.5;text-align:left}
+.install b{display:block;font-size:15px;margin-bottom:6px}
+.install ol{margin:0;padding-left:20px}
+.install li+li{margin-top:4px}
+.install .ic{display:inline-flex;vertical-align:-3px;color:var(--tint);margin:0 2px}
+.install .s{margin-top:8px;color:var(--label2);font-size:13px}
 .lnk.inline{display:inline;margin:0 0 0 6px;padding:0;color:var(--tint);font-size:inherit;font-weight:600;background:none;border:0}
 .privacy .tip{display:flex;text-align:left;margin:0 0 10px;padding:14px;background:var(--card);border-radius:12px;font-size:16px;line-height:1.45}
 .privacy .tip .s{color:var(--label2);font-size:14px;margin-top:3px}
@@ -90,7 +98,7 @@ input,textarea{font:inherit;color:inherit}
 .wd .pd{width:5px;height:5px;border-radius:50%;opacity:.85}
 /* sections */
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:18px 32px 7px;font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.2px}
-.sec-h b{font-weight:600;color:var(--label);font-size:15px;text-transform:none;letter-spacing:0}
+.sec-h b{font-weight:400;color:var(--label2);font-size:13px;text-transform:none;letter-spacing:0}
 /* 計畫頁的靈感：預設收合，點標題列的三角形展開（高度用動畫） */
 .ideas-h{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ideas-h .tri{display:inline-block;margin-left:6px;vertical-align:middle;transition:transform .28s cubic-bezier(.2,.8,.3,1)}
@@ -635,8 +643,9 @@ function renderAuth(force){
   const form=(inner,btn,extra="")=>`<form class="lock" id="auform" data-auk="${st}" autocomplete="on">${inner}
     <button class="bigbtn" type="submit">${btn}</button><div class="err">${esc(a.err||"")}</div>${extra}</form>`;
   let h="";
-  if(st==="welcome") h=`<div class="lock" data-auk="welcome"><h1>Plan P</h1><div class="tag">給 P 人的計畫表</div>
+  if(st==="welcome") h=`<div class="lock" data-auk="welcome"><div class="app-icon">${appIcon(76)}</div><h1>Plan P</h1><div class="tag">給 P 人的計畫表</div>
     <p style="margin-top:14px">每天只排一點點，做不完也沒關係，<br>沒做完的事會等你決定。</p>
+    ${isStandalone()?"":installCard()}
     <button class="bigbtn" type="button" data-au="go" data-s="signup">我有邀請碼</button>
     <button class="bigbtn ghost" type="button" data-au="go" data-s="login">我已經有帳號</button>
     <div class="hint" style="text-align:center;margin-top:22px">你寫的內容會先在這支手機上鎖起來，才存到雲端。<br>連做這個 App 的 Peiya 也看不到。<button class="lnk inline" type="button" data-au="privacy" data-from="welcome">看更多</button></div></div>`;
@@ -673,8 +682,20 @@ const PRIVACY_HTML=[
   ["Peiya 看得到的只有","你的帳號名稱、哪幾天有紀錄（只有日期），和你按「給 Plan P 意見」主動送出的文字。"],
   ["所以忘記密碼時","沒有人能幫你重設，只能用註冊時拿到的救援碼救回來。請一定要把救援碼存好。"],
   ["隨時可以離開","在設定頁可以刪除帳號，所有內容會一起刪掉。"],
-  ["程式碼公開，誰都能檢查","這個 App 的程式碼公開放在 GitHub。懂程式的人可以自己檢查，確認資料真的是先上鎖才上傳。<a href=\"https://github.com/Peiya8/planp\" target=\"_blank\" rel=\"noopener\" class=\"inline-link\">在 GitHub 上看</a>"]
+  ["程式碼公開，誰都能檢查","這個 App 的程式碼公開放在 GitHub，可自行確認資料真的是先上鎖才上傳。<a href=\"https://github.com/Peiya8/planp\" target=\"_blank\" rel=\"noopener\" class=\"inline-link\">在 GitHub 上看</a>"]
 ].map(([t,d])=>`<div class="tip"><div><b>${t}</b><div class="s">${d}</div></div></div>`).join("");
+// App 圖示：用跟 iOS 一樣的平滑圓角裁切
+const appIcon=n=>`<svg width="${n}" height="${n}" viewBox="0 0 ${n} ${n}" aria-hidden="true"><defs><clipPath id="appic${n}"><path d="${squircle(0,0,n,n,n*0.2237,0.6)}"/></clipPath></defs><image href="/icons/apple-touch-icon.png" width="${n}" height="${n}" clip-path="url(#appic${n})"/></svg>`;
+const isStandalone=()=>{ try{ return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true; }catch(e){ return false; } };
+const shareSvg=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7l4-3.5L16 7"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/></svg>`;
+const addHomeSvg=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>`;
+// 還在 Safari 裡（不是從主畫面打開）：先教他加到主畫面再註冊，因為 Safari 和主畫面 App 的登入是分開的
+function installCard(){ return `<div class="install"><b>先加到主畫面，用起來像 App</b>
+  <ol><li>點 Safari 下方的分享按鈕 <span class="ic">${shareSvg}</span></li>
+  <li>往下找「加入主畫面」<span class="ic">${addHomeSvg}</span>（沒看到就先點「檢視更多」）</li>
+  <li>確認「打開為網頁 App」是打開的，按右上角「加入」</li>
+  <li>回到主畫面，點 Plan P 圖示打開，再註冊或登入</li></ol>
+  <div class="s">Safari 和主畫面的 App 是分開的，在 Safari 註冊之後，到主畫面還要再登入一次。</div></div>`; }
 function auGo(step,keep){ S.au=Object.assign({name:(S.au||{}).name||""},keep||{},{step}); renderAuth(true); window.scrollTo(0,0); }
 function auErrText(e,step){
   const c=e&&e.code;

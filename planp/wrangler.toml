@@ -1,7 +1,8 @@
 # Plan P 測試站（多人、端對端加密）。跟 Peiya 自己那份（上一層的 wrangler.toml）共用同一份程式，
 # 但資料庫是另一個，模式是 multi。
 # Cloudflare 的 Pages 專案 planp 接 GitHub、Root directory 設成 planp；
-# 這個資料夾裡的 public／functions／lib 是指向上一層的捷徑（symlink），所以程式只有一份。
+# functions／lib 是指向上一層的捷徑（symlink）；public 在 Cloudflare 建置時複製過來
+# （Build command：rm -rf public && cp -R ../public public），所以程式只有一份。
 # 本機測試用 node planp/dev.mjs（見 dev.mjs）。
 name = "planp"
 compatibility_date = "2026-11-01"

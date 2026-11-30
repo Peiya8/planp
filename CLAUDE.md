@@ -24,7 +24,7 @@
 ## Plan P 測試站（多人、端對端加密）
 同一份程式還有第二種模式，給受測者用：Cloudflare 環境變數 `MODE=multi` 時開啟（`/api/mode` 回報模式，前端記在 localStorage `mode`）。
 - 設定在 `planp/`：`wrangler.toml`（Pages 專案 `planp`、D1 `planp`、`MODE=multi`）、`migrations/`（`users`、`sessions`、`udays`、`usettings`、`feedback`），和自己那份的資料庫、表完全分開。
-- **wrangler 一律讀 git 專案最上層的 wrangler.toml**，所以 Plan P 一律透過 `node planp/dev.mjs` 跑：先把 `public/ functions/ lib/` 複製到 repo 外的暫存資料夾再執行。本機測試站：`.claude/launch.json` 的 `planp`（http://localhost:8789，邀請碼在 `planp/.dev.vars`）；改完前端跑 `node planp/dev.mjs sync`。部署：`node planp/dev.mjs deploy`（直接上傳，不走 GitHub 自動部署）；正式資料庫建表：`node planp/dev.mjs migrate`。
+- **wrangler 一律讀 git 專案最上層的 wrangler.toml**，所以 Plan P 一律透過 `node planp/dev.mjs` 跑：先把 `public/ functions/ lib/` 複製到 repo 外的暫存資料夾再執行。本機測試站：`.claude/launch.json` 的 `planp`（http://localhost:8789，邀請碼在 `planp/.dev.vars`）；改完前端跑 `node planp/dev.mjs sync`。部署：**跟自己那份一樣，push 到 `main` 就自動部署**（Cloudflare Pages 專案 `planp` 接同一個 GitHub repo，Root directory `planp`，Build command `rm -rf public && cp -R ../public public`，Build output `public`；`planp/functions`、`planp/lib` 是指向上一層的 symlink）。網址 https://planp.pages.dev。正式資料庫建表：`node planp/dev.mjs migrate`（`planp/migrations/` 有新檔時，push 前先跑）。
 - 帳號：一組共用邀請碼（Pages 密鑰 `INVITE_CODE`，請 Peiya 自己在終端機輸入）註冊。帳號名稱（不分大小寫）＋密語。密語在手機上用 PBKDF2（60 萬次）＋HKDF 算出「登入值 auth」（伺服器只存雜湊）和「開鎖鑰匙」；真正鎖資料的是隨機的資料鑰匙 DK（AES-GCM），伺服器只存被鎖住的 DK（`wrapped`），救援碼（24 字 Crockford base32）鎖另一份（`rec_wrapped`）。`/api/days`、`/api/settings` 的內容在前端 `api()` 加解密，伺服器只看得到日期和密文。登入錯 8 次鎖 15 分鐘。換密語（救援後）會登出其他裝置。
 - 前端：`S.au`（註冊／登入／救援碼畫面）、`S.onb`（第一次使用引導：怎麼用、習慣、生理週期），總覽有「給 Plan P 意見」（`/api/feedback`，**不加密**，畫面上寫清楚），設定頁有登出、刪除帳號。救援碼確認存好之前存在 localStorage `rc`，關掉再開還會看到。
 - **Peiya 看得到的**：帳號名稱、每人存了哪幾天（日期）、回饋內容。**看不到**：計畫、日記、心情、設定的內容。

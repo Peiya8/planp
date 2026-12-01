@@ -643,11 +643,11 @@ function renderAuth(force){
   const form=(inner,btn,extra="")=>`<form class="lock" id="auform" data-auk="${st}" autocomplete="on">${inner}
     <button class="bigbtn" type="submit">${btn}</button><div class="err">${esc(a.err||"")}</div>${extra}</form>`;
   let h="";
-  if(st==="welcome") h=`<div class="lock" data-auk="welcome"><div class="app-icon">${appIcon(76)}</div><h1>Plan P</h1><div class="tag">給 P 人的計畫表</div>
-    <p style="margin-top:14px">每天只排一點點，做不完也沒關係，<br>沒做完的事會等你決定。</p>
+  if(st==="welcome") h=`<div class="lock" data-auk="welcome"><div class="app-icon">${appIcon(76)}</div><h1>Plan P</h1><div class="tag">Made by a procrastinator, for procrastinators.</div>
+    <p style="margin-top:14px">我用這個工具慢慢找回生活的動力，<br>相信你也可以 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧</p>
     ${isStandalone()?"":installCard()}
     <button class="bigbtn" type="button" data-au="go" data-s="signup">我有邀請碼</button>
-    <button class="bigbtn ghost" type="button" data-au="go" data-s="login">我已經有帳號</button>
+    <button class="bigbtn ghost" type="button" data-au="go" data-s="login">登入</button>
     <div class="hint" style="text-align:center;margin-top:22px">你寫的內容會先在這支手機上鎖起來，才存到雲端。<br>連做這個 App 的 Peiya 也看不到。<button class="lnk inline" type="button" data-au="privacy" data-from="welcome">看更多</button></div></div>`;
   else if(st==="signup") h=form(`<h1>建立帳號</h1><p>設一組只有你知道的密碼，<br>它是打開你資料的鑰匙。</p>
     ${auField("invite","邀請碼","text","off",noCaps)}
@@ -690,12 +690,12 @@ const isStandalone=()=>{ try{ return window.matchMedia("(display-mode: standalon
 const shareSvg=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7l4-3.5L16 7"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/></svg>`;
 const addHomeSvg=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>`;
 // 還在 Safari 裡（不是從主畫面打開）：先教他加到主畫面再註冊，因為 Safari 和主畫面 App 的登入是分開的
-function installCard(){ return `<div class="install"><b>先加到主畫面，用起來像 App</b>
+function installCard(){ return `<div class="install"><b>加入主畫面，操作更順暢</b>
   <ol><li>點 Safari 下方的分享按鈕 <span class="ic">${shareSvg}</span></li>
   <li>往下找「加入主畫面」<span class="ic">${addHomeSvg}</span>（沒看到就先點「檢視更多」）</li>
   <li>確認「打開為網頁 App」是打開的，按右上角「加入」</li>
   <li>回到主畫面，點 Plan P 圖示打開，再註冊或登入</li></ol>
-  <div class="s">Safari 和主畫面的 App 是分開的，在 Safari 註冊之後，到主畫面還要再登入一次。</div></div>`; }
+  <div class="s">若非使用 iOS 裝置，直接輸入邀請碼使用即可。</div></div>`; }
 function auGo(step,keep){ S.au=Object.assign({name:(S.au||{}).name||""},keep||{},{step}); renderAuth(true); window.scrollTo(0,0); }
 function auErrText(e,step){
   const c=e&&e.code;
